@@ -2909,7 +2909,7 @@ html.kid #agPix { display: none; }
   ];
   let Store = null, storeReady = false;
   if (NATIVE) {
-    try { Store = window.Capacitor.registerPlugin ? window.Capacitor.registerPlugin('NativePurchases') : window.Capacitor.Plugins.NativePurchases; } catch (e) {}
+    try { Store = (window.Capacitor.Plugins && window.Capacitor.Plugins.NativePurchases) || (window.Capacitor.registerPlugin ? window.Capacitor.registerPlugin('NativePurchases') : null); } catch (e) {}
     $('pixSub').dataset.pt = 'Caramelos especiais · Google Play';
     $('pixSub').textContent = T('Caramelos especiais · Google Play');
   }
@@ -5551,7 +5551,10 @@ html.kid #agPix { display: none; }
   // A imagem é montada num canvas com a cena do próprio jogo (moto, piloto e caramelo) + os textos. Sem dado pessoal:
   // nada de idade, id interno ou nome de criança; o apelido só aparece se o jogador tiver um (e não for menor de 13).
   const SITE = 'https://juliobaleado.github.io/grau80cc/';
-  const GShare = NATIVE && window.Capacitor && window.Capacitor.registerPlugin ? window.Capacitor.registerPlugin('GrauShare') : null;
+  // no app o Capacitor injeta os plugins em Capacitor.Plugins (o registerPlugin só existe com o @capacitor/core empacotado,
+  // que este HTML não usa): sem isso o botão caía no caminho do navegador e o WebView respondia que não compartilha
+  let GShare = null;
+  if (NATIVE) { try { GShare = (window.Capacitor.Plugins && window.Capacitor.Plugins.GrauShare) || (window.Capacitor.registerPlugin ? window.Capacitor.registerPlugin('GrauShare') : null); } catch (e) {} }
   let shNow = null, shFmt = 'sq', shSnap = null, shPic = 'cena', shShots = {};
   const shDog = new Image(); let shDogOk = null; // arte oficial do Caramelo (opção de foto)
   const loadDog = () => shDogOk || (shDogOk = new Promise(r => { shDog.onload = () => r(true); shDog.onerror = () => r(false); shDog.src = 'img/caramelo-patinete.webp'; }));
@@ -5647,7 +5650,7 @@ html.kid #agPix { display: none; }
   $('shShare').addEventListener('click', async () => {
     const d = shNow; if (!d) return;
     track(d.ev + '_share_invoked'); // abrir o compartilhamento não quer dizer que foi publicado
-    if (GShare) { try { await GShare.share({ data: d.png.split(',')[1], text: d.text }); } catch (e) { $('shMsg').textContent = T('Não deu pra abrir o compartilhamento.'); } return; }
+    if (GShare && GShare.share) { try { await GShare.share({ data: d.png.split(',')[1], text: d.text }); return; } catch (e) { $('shMsg').textContent = T('Não deu pra abrir o compartilhamento.'); return; } }
     // sem await antes do share: a janela de compartilhar do Android (WhatsApp, Instagram, Stories, e-mail…) abre no próprio toque
     let p = null;
     try {

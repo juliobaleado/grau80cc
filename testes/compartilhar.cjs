@@ -32,9 +32,12 @@ const saveImg = (url, f) => fs.writeFileSync(path.join(OUT, f), Buffer.from(url.
       document.addEventListener('click', () => { window.__toque = true; setTimeout(() => { window.__toque = false; }, 0); }, true);
       try { Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { window.__log.clip = t; } } }); } catch (e) {}
       window.open = u => { window.__log.open = u; return null; };
-      if (native) window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', registerPlugin: n => n === 'GrauShare'
-        ? { share: async d => { window.__log.nat = { len: (d.data || '').length, text: d.text }; } }
-        : { getProducts: async () => ({ products: [] }), getPurchases: async () => ({ purchases: [] }) } };
+      // igual ao WebView do app: sem navigator.share e com os plugins em Capacitor.Plugins (o bridge nativo do Capacitor 8
+      // não define registerPlugin; foi isso que fez o botão cair no "esse navegador não compartilha" no app 1.9)
+      if (native) { delete Navigator.prototype.share; delete Navigator.prototype.canShare; navigator.share = undefined; navigator.canShare = undefined;
+        window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: {
+          GrauShare: { share: async d => { window.__log.nat = { len: (d.data || '').length, text: d.text }; } },
+          NativePurchases: { getProducts: async () => ({ products: [] }), getPurchases: async () => ({ purchases: [] }) } } }; }
       for (const [k, v] of Object.entries(save)) localStorage.setItem(k, v);
     }, save, native);
     await p.goto('http://127.0.0.1:8858/' + url); await wait(1400);
@@ -118,6 +121,8 @@ const saveImg = (url, f) => fs.writeFileSync(path.join(OUT, f), Buffer.from(url.
   ok(await n.p.$eval('#shSave', e => e.hidden), 'no app o Salvar some (o menu do Android já salva)');
   await n.p.click('#shShare'); await wait(200); L = await log(n.p);
   ok(L.nat && L.nat.len > 10000 && /312.4 m/.test(L.nat.text), 'manda o PNG pro menu de compartilhar do Android', L.nat && L.nat.len);
+  const nm = await n.p.$eval('#shMsg', e => e.textContent);
+  ok(!nm, 'no app não aparece aviso de navegador', nm);
   ok(!n.errs.length, 'sem erro de página', n.errs);
   await n.p.close();
 
