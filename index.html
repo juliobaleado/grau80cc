@@ -798,6 +798,8 @@ html.kid .lagenor small { visibility: hidden; }
 .agacts { display: flex; flex-direction: column; gap: 8px; width: 100%; }
 .agacts .go { width: 100%; text-align: center; }
 html.kid #agPix { display: none; }
+/* modo infantil: sem texto livre pro servidor (como o chat e o apelido), então sem o formulário de feedback */
+html.kid #fbBtn { display: none !important; }
 .pixm-card.rankcard { width: min(100%, 440px); max-height: calc(100dvh - 32px); overflow-y: auto; box-sizing: border-box; }
 .rcrown { width: 170px; height: auto; margin: -4px auto -6px; }
 .rking { width: 100%; box-sizing: border-box; display: grid; gap: 2px; padding: 10px 14px; border-radius: var(--r-md); text-align: center; color: var(--night);
@@ -5764,7 +5766,7 @@ html.kid #agPix { display: none; }
   const FB_ERR = { muitos_envios: 'Muito envio seguido. Tenta daqui a pouco.', servidor_ocupado: 'Muito envio seguido. Tenta daqui a pouco.',
     mensagem_invalida: 'Escreve pelo menos 3 letras (até 1.000).', categoria_invalida: 'Escolhe um assunto.' };
   const fbTech = () => ['v' + APP_BUILD, NATIVE ? 'app Android' : 'navegador', touchDev ? T('celular') : T('computador'), LANG, gameMode].join(' · ');
-  function openFb() { $('fbTechTxt').textContent = fbTech(); $('fbOut').textContent = ''; $('fbModal').hidden = false; $('fbCat').focus(); track('feedback_opened'); }
+  function openFb() { if (KID) return; $('fbTechTxt').textContent = fbTech(); $('fbOut').textContent = ''; $('fbModal').hidden = false; $('fbCat').focus(); track('feedback_opened'); }
   function closeFb() { $('fbModal').hidden = true; }
   $('fbBtn').addEventListener('click', () => { closeHelp(); openFb(); }); $('fbClose').addEventListener('click', closeFb);
   $('fbModal').addEventListener('click', e => { if (e.target === $('fbModal')) closeFb(); });

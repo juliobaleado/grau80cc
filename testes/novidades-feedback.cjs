@@ -101,6 +101,15 @@ const VET = { 'grau80-nasc': '1990', 'grau80-nome': 'Veterano', 'grau80-instruco
     ok(a && f, `${w}x${hh} (espanhol): novidades e feedback cabem na tela`, [a, f]);
     await c.p.close();
   }
+  console.log('— modo infantil (menor de 13): sem texto livre pro servidor');
+  {
+    const n0 = bodies.length;
+    const c = await session({ ...VET, 'grau80-nasc': String(new Date().getFullYear() - 9), 'grau80-novidades': 'welcome-1' });
+    const r = await c.p.evaluate(() => { const b = document.getElementById('fbBtn'); const shown = b.getClientRects().length > 0;
+      b.click(); return { shown, open: !document.getElementById('fbModal').hidden }; });
+    ok(!r.shown && !r.open && bodies.length === n0, 'botão de feedback escondido e o formulário não abre nem envia', r);
+    await c.p.close();
+  }
   console.log(`\n${pass} ok, ${fail} falha(s)`);
   await b.close(); srv.close(); process.exit(fail ? 1 : 0);
 })();
