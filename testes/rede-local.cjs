@@ -15,8 +15,10 @@ const RTL = html.match(/const RT_URL = [^\n]*/)[0];
 rep(RTL, "const RT_URL = 'ws://127.0.0.1:8841/socket';");
 rep("if (!cheat && room.code) { flash", "if (false) { flash");
 // desde ea4cf13 (26/11) o piloto do modo teste só age no modo Motoca; aqui (só no HTML servido ao teste) ele volta a
-// pilotar também na sala, onde gameMode é 'multi', pra simular jogadores correndo
-rep("if (cheat && gameMode === 'motoca') { s.th += (balNow() - s.th) * Math.min(1, h * 4);", 'if (cheat) { s.th += (balNow() - 0.16 + Math.sin(performance.now() / 760) * 0.2 + Math.sin(performance.now() / 310) * 0.05 - s.th) * Math.min(1, h * 4);');
+// pilotar também na sala, onde gameMode é 'multi', pra simular jogadores correndo. Versões anteriores a ea4cf13
+// (VERSAO=<commit antigo>) têm o trecho sem a condição de modo.
+const PILOTO = html.includes("if (cheat && gameMode === 'motoca') { s.th += (balNow() - s.th)") ? "if (cheat && gameMode === 'motoca') {" : 'if (cheat) {';
+rep(PILOTO + ' s.th += (balNow() - s.th) * Math.min(1, h * 4);', 'if (cheat) { s.th += (balNow() - 0.16 + Math.sin(performance.now() / 760) * 0.2 + Math.sin(performance.now() / 310) * 0.05 - s.th) * Math.min(1, h * 4);');
 const j = html.lastIndexOf('})();');
 html = html.slice(0, j) + 'window.__t = { room, remotes, rt, enterRoom, leaveRoom, begin, myId, get s() { return s; } };\n' + html.slice(j);
 
