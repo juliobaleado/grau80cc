@@ -2959,7 +2959,7 @@ html.kid #agPix { display: none; }
   }
   // aviso de versão nova: o app consulta versao.json no site; se a versão dele for menor que o "minimo", pede pra
   // atualizar (é assim que dá pra aposentar uma versão antiga com segurança, ex.: antes de fechar o envio antigo do placar)
-  const APP_BUILD = 9; // versionCode do APK que leva este arquivo (subir junto com o build.gradle)
+  const APP_BUILD = 12; // versionCode do APK que leva este arquivo (subir junto com o build.gradle; testes/versao.cjs confere)
   if (NATIVE) {
     fetch('https://juliobaleado.github.io/grau80cc/versao.json?t=' + Date.now(), { cache: 'no-store' })
       .then(r => (r.ok ? r.json() : null)).then(v => {
