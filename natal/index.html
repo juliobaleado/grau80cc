@@ -574,7 +574,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 /* idade: menor de 13 joga sem chat, sem voz, sem nome, sem placar e sem doação */
 .pixm.agem { z-index: 60; }
 #ageYear { font: 600 18px var(--hud); color: var(--ink); background: rgba(243, 239, 230, .08); border: 1px solid rgba(243, 239, 230, .3); border-radius: 2px; padding: 6px 8px; }
-#ageYear option { color: #111; }
+#ageYear option { color: var(--ink); background-color: #1b2228; } /* lista aberta: o tema é escuro (color-scheme: dark), então texto claro sobre fundo escuro em qualquer navegador */
 .kidonly { display: none; }
 html.kid .kidonly { display: block; }
 html.kid .lobby, html.kid #roomLog, html.kid #roomForm, html.kid #mpMic, html.kid #chatBtn, html.kid #micBtn, html.kid #mpChat,
@@ -772,7 +772,7 @@ html.kid #grow-dog { display: none !important; }
 .newscard li::marker { color: var(--sodium); }
 .newscard .label { color: var(--ok); }
 .fbcard select, .fbcard textarea { width: 100%; box-sizing: border-box; font: 500 16px var(--hud); color: var(--ink); background: rgba(243, 239, 230, .08); border: 1px solid rgba(243, 239, 230, .3); border-radius: 2px; padding: 8px; }
-.fbcard select option { color: #111; }
+.fbcard select option { color: var(--ink); background-color: #1b2228; }
 .fbcard textarea { min-height: 110px; resize: vertical; }
 .fbcard .fbtech { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--muted); }
 .fbcard .fbtech input { margin-top: 2px; width: 18px; height: 18px; }
