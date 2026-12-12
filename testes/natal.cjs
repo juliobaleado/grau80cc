@@ -7,9 +7,10 @@ const OUT = process.argv[2] || path.join(__dirname, '..', 'play-store', 'natal')
 fs.mkdirSync(OUT, { recursive: true });
 let html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const j = html.lastIndexOf('})();');
-html = html.slice(0, j) + 'window.__t = { begin, finish, stepNatal, setPause, toggleCheat, isLocked, renderGarage, applyLook, natalSim, natalZera, natalLabJump, NLAB, LOOKS, WACHS, NATAL_ACHS, get NPROG() { return NPROG; }, get unlocked() { return unlocked; }, get cheat() { return cheat; }, get s() { return s; }, get pick() { return pick; }, get HAT() { return HAT; }, get JERSEY() { return JERSEY; }, get paused() { return paused; }, toStart, natalRudPts, RUDA, GEO };\n' +
+html = html.slice(0, j) + 'window.__t = { begin, finish, stepNatal, setPause, toggleCheat, isLocked, renderGarage, applyLook, natalSim, natalZera, natalLabJump, NLAB, LOOKS, WACHS, NATAL_ACHS, get NPROG() { return NPROG; }, get unlocked() { return unlocked; }, get cheat() { return cheat; }, get s() { return s; }, get pick() { return pick; }, get HAT() { return HAT; }, get JERSEY() { return JERSEY; }, get paused() { return paused; }, toStart, natalRudPts, rudChifres, RUDA, GEO };\n' +
   // desenho isolado da moto com o piloto (rodada 3): limpa o canvas e chama o mesmo drawBike do jogo
   'window.__draw = o => { if (!cheat) toggleCheat(); Object.assign(pick, o.look); applyLook(); s.th = o.th || 0; s.stand = o.stand || 0; s.pull = 0; s.flame = 0; C.setTransform(DPR, 0, 0, DPR, 0, 0); C.clearRect(0, 0, W, H); drawBike(o.x || 400, o.y || 450, o.S || 220); const d = C.getImageData(0, 0, cv.width, cv.height).data, cnt = {}; for (const [k, c] of Object.entries(o.cores || {})) { let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === c[0] && d[i + 1] === c[1] && d[i + 2] === c[2] && d[i + 3] === 255) n++; cnt[k] = n; } return cnt; };\n' + html.slice(j);
+html = html.slice(0, html.lastIndexOf('})();')) + require('./natal-folga.js') + html.slice(html.lastIndexOf('})();')); // folga visual (rodada 4)
 const PORT = 8841;
 const srv = http.createServer((q, r) => {
   const u = q.url.split('?')[0];
@@ -321,27 +322,32 @@ async function page(b, { gate = true } = {}) {
     await p.close();
   }
 
-  console.log('— rodada 3 (A09 Nóia, A10 Motorizada Rudolph, A11 barriga do Papai Noel)');
+  console.log('— rodadas 3 e 4 (A09 Nóia, A10 Motorizada Rudolph, A11 Papai Noel)');
   {
     const { p, errs } = await page(b);
     await p.goto(ORIGIN + '/?natal', { waitUntil: 'load' }); await wait(1500);
-    // A10: galhada e nariz nunca encostam na cabeça (raio 0,19 m, cobre a aba do capacete) nem no braço (0,05 m), em
-    // todos os modelos, do repouso até 78° de grau, sentado, meio em pé e em pé (Puxa)
-    const fol = await p.evaluate(() => {
-      const segD = (q, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(q[0] - a[0] - t * dx, q[1] - a[1] - t * dy); };
-      if (!__t.cheat) __t.toggleCheat(); const out = {};
-      for (const m of Object.keys(__t.LOOKS.model.opts)) { Object.assign(__t.pick, { model: m, frame: 'rudolph' }); __t.applyLook(); const G = __t.GEO[m]; let cab = 9, braco = 9;
-        for (let th = 0; th <= 1.361; th += 0.02) for (const st of [0, 0.5, 1]) {
-          const ta = -th * 0.6 - st * 0.2 - 0.5, hip = [G.hip[0] - st * 0.14, G.hip[1] + st * 0.17], tp = (px, py) => [hip[0] + px * Math.cos(ta) - py * Math.sin(ta), hip[1] + px * Math.sin(ta) + py * Math.cos(ta)];
-          const sh = tp(0, 0.48), head = tp(0.06, 0.7), el = [(sh[0] + G.hand[0]) / 2 - 0.02, (sh[1] + G.hand[1]) / 2 - 0.1];
-          for (const q of __t.natalRudPts().slice(1)) { cab = Math.min(cab, Math.hypot(q[0] - head[0], q[1] - head[1]) - 0.19); braco = Math.min(braco, Math.min(segD(q, sh, el), segD(q, el, G.hand)) - 0.05); }
-        }
-        out[m] = { cab: +cab.toFixed(3), braco: +braco.toFixed(3) }; }
-      return out;
-    });
-    ok(Object.values(fol).every(f => f.cab >= 0 && f.braco >= 0), 'A10: galhada e nariz não encostam na cabeça nem no braço em nenhum modelo, 0° a 78°, sentado e em pé', fol);
-    const an = await p.evaluate(() => Object.keys(__t.LOOKS.model.opts).map(m => { const a = __t.RUDA[m], h = __t.GEO[m].hand; return { m, frente: +(a.nose[0] - h[0]).toFixed(2), raiz: +(a.base[0] - h[0]).toFixed(2), ang: Math.round(a.ang * 180 / Math.PI), nose: a.nose.join() }; }));
-    ok(an.every(a => a.frente >= 0.2 && a.raiz >= 0.15 && a.ang >= 38 && a.ang <= 50), 'A10: em todo modelo o nariz fica na frente do farol e a galhada nasce à frente do guidão, inclinada ~45° pra frente', an);
+    // A10.1: folga VISUAL de borda a borda (testes/natal-folga.js) entre a galhada/nariz e a cabeça (capacete com aba, gorro e
+    // barba do Papai Noel, cabeça do Nóia com touca) e o braço, em todos os modelos, de 0° a 78° de grau, sentado, meio em pé e
+    // em pé. Alvo: 7 cm. Na Titânica 99 a cabeça do piloto varre a frente da moto acima de ~60° (passa por cima do próprio
+    // farol): lá o alvo vale até 60°, e acima disso a galhada fica atrás do piloto (conferido pelos pixels do capacete)
+    const fol = await p.evaluate(() => window.__rudFolga());
+    console.log('    folga mínima (m), 0° a 78°: ' + Object.entries(fol).map(([m, f]) => m + ' ' + f.cab + ' (' + f.ondeCab.cabeca + ' ' + f.ondeCab.grau + '°)').join(' · '));
+    const ALVO = 0.07, fora = ['bruno'];
+    ok(Object.entries(fol).every(([m, f]) => fora.includes(m) || f.cab >= ALVO), 'A10.1: folga visual ≥ 7 cm da galhada e do nariz até capacete/aba, gorro e cabeça do Nóia, 0° a 78°, sentado e em pé (6 modelos)', Object.fromEntries(Object.entries(fol).map(([m, f]) => [m, f.cab])));
+    ok(Object.values(fol).every(f => f.braco >= ALVO), 'A10.1: folga visual ≥ 7 cm até o braço e a mão em todos os modelos', Object.fromEntries(Object.entries(fol).map(([m, f]) => [m, f.braco])));
+    const fb = await p.evaluate(() => window.__rudFolga({ modelos: ['bruno'], thMax: 60 * Math.PI / 180 }));
+    ok(fb.bruno.cab >= ALVO, 'A10.1: Titânica 99: folga visual ≥ 7 cm até 60° de grau', fb.bruno);
+    const cas = [];
+    for (const frame of ['rudolph', 'preta']) cas.push(await p.evaluate((c, frame) => window.__draw({ look: { model: 'bruno', frame, cabeca: 'capacete', helmet: 'branco' }, th: 1.36, cores: c }), { CASCO: [244, 245, 246] }, frame));
+    ok(cas[0].CASCO > 300 && cas[0].CASCO === cas[1].CASCO, 'A10.1: a galhada é desenhada atrás do piloto (no grau máximo da Titânica o capacete aparece inteiro)', cas);
+    const fixo = await p.evaluate(() => Object.keys(__t.LOOKS.model.opts).every(m => { __t.pick.model = m; __t.pick.frame = 'rudolph'; __t.applyLook(); __t.s.th = 0; __t.s.stand = 0; const a = JSON.stringify(__t.natalRudPts()); __t.s.th = 1.3; __t.s.stand = 1; const b = JSON.stringify(__t.natalRudPts()); __t.s.th = 0; __t.s.stand = 0; return a === b; }));
+    ok(fixo, 'A10.1: galhada presa na moto: mesmos pontos (no quadro da moto) em repouso e no grau, sentado e em pé', fixo);
+    const ch = await p.evaluate(() => Object.keys(__t.RUDA).map(m => { const [t, f] = __t.rudChifres(__t.RUDA[m]); return { m, len: +(t.len / f.len).toFixed(2), ang: Math.round((f.ang - t.ang) * 180 / Math.PI), cor: t.col !== f.col, galhos: [t.g.length, f.g.length].join('/'), testa: [t.testa, f.testa].join('/') }; }));
+    ok(ch.every(c => c.len <= 0.8 && c.ang >= 8 && c.cor && c.galhos === '2/3'), 'A10.1: os dois chifres são diferentes: o de trás menor, mais deitado, mais escuro e com outra forma (2 galhos, sem galho de testa)', ch[0]);
+    const pc = await p.evaluate(c => window.__draw({ look: { model: 'monark', frame: 'rudolph', cabeca: 'capacete' }, th: 0, cores: c }), { FRENTE: [201, 141, 82], TRAS: [107, 66, 36] });
+    ok(pc.FRENTE > 100 && pc.TRAS > 40, 'A10.1: os dois chifres aparecem na tela (cores diferentes)', pc);
+    const an = await p.evaluate(() => Object.keys(__t.LOOKS.model.opts).map(m => { const a = __t.RUDA[m], h = __t.GEO[m].hand; return { m, frente: +(a.nose[0] - h[0]).toFixed(2), raiz: +(a.base[0] - h[0]).toFixed(2), ang: Math.round(a.ang * 180 / Math.PI), len: a.len, nose: a.nose.join() }; }));
+    ok(an.every(a => a.frente >= 0.2 && a.raiz >= 0.15 && a.ang >= 38 && a.ang <= 46), 'A10: em todo modelo o nariz fica na frente do farol e a galhada nasce à frente do guidão, inclinada 38° a 46° pra frente', an);
     ok(new Set(an.map(a => a.nose)).size === an.length, 'A10: ancoragem própria por modelo (nenhum ponto universal)', an.map(a => a.m + ' ' + a.nose));
     // A09: o Nóia não é o piloto recolorido: nenhum pixel com a pele do piloto, corpo de pelo verde e suéter creme
     const PELE = [201, 143, 98], PELO = [76, 138, 42], SUET = [239, 228, 204], VERM = [122, 10, 20];
@@ -354,6 +360,17 @@ async function page(b, { gate = true } = {}) {
     const bar = [];
     for (const th of [0, 1.22]) bar.push(await p.evaluate((c, th) => window.__draw({ look: { jersey: 'noel', cabeca: 'noel', bag: 'saco', model: 'caicara', frame: 'agua' }, th, cores: c }), { VERM }, th));
     ok(bar.every(n => n.VERM === 0), 'A11: sem a linha circular em volta da barriga (repouso e grau)', bar);
+    // A11.1: uniforme completo só com barriga + gorro/barba; só a barriga (ou só o gorro) mantém bermuda e braço de fora
+    const PELE2 = [201, 143, 98], AZUL = [39, 83, 184], PUNHO = [244, 242, 236];
+    const combo = async look => p.evaluate((c, look) => window.__draw({ look: Object.assign({ helmet: 'branco', bag: 'keetute', shorts: 'azul', model: 'caicara', frame: 'agua' }, look), cores: c }), { PELE: PELE2, AZUL, PUNHO }, look);
+    const soBarriga = await combo({ jersey: 'noel', cabeca: 'capacete' }), soGorro = await combo({ jersey: 'azul', cabeca: 'noel' }), kit = await combo({ jersey: 'noel', cabeca: 'noel' });
+    ok(soBarriga.AZUL > 800 && soBarriga.PELE > 1500, 'A11.1: só a barriga: bermuda escolhida (azul) e braços/canelas como antes', soBarriga);
+    ok(soGorro.AZUL > 800 && soGorro.PELE > 1500, 'A11.1: só o gorro com barba: bermuda e braços como antes', soGorro);
+    ok(kit.AZUL === 0 && kit.PELE < soBarriga.PELE * 0.6 && kit.PUNHO > soBarriga.PUNHO, 'A11.1: barriga + gorro: calça vermelha até o tornozelo e manga comprida com punho branco (a bermuda azul não aparece)', kit);
+    const kitG = await p.evaluate(c => window.__draw({ look: { jersey: 'noel', cabeca: 'noel', shorts: 'azul' }, th: 1.22, cores: c }), { AZUL });
+    ok(kitG.AZUL === 0, 'A11.1: uniforme completo também no grau', kitG);
+    const guard = await p.evaluate(() => { __t.pick.jersey = 'noel'; __t.pick.cabeca = 'noel'; __t.pick.shorts = 'azul'; __t.applyLook(); const a = __t.pick.shorts; __t.pick.cabeca = 'capacete'; __t.applyLook(); return [a, __t.pick.shorts]; });
+    ok(guard[0] === 'azul' && guard[1] === 'azul', 'A11.1: a bermuda escolhida continua guardada com o uniforme e volta ao tirar o gorro', guard);
     ok(!errs.length, 'sem erro de página (rodada 3)', errs.slice(0, 3));
     await p.close();
   }
@@ -407,6 +424,9 @@ async function page(b, { gate = true } = {}) {
     const VON = await run('?natal', 'motoca', { cabeca: 'noia', frame: 'rudolph', jersey: 'noel', model: 'caicara' });
     let dv = -1; for (let i = 0; i < Math.min(OFF.log.length, VON.log.length); i++) if (OFF.log[i] !== VON.log[i]) { dv = i; break; }
     ok(OFF.log.length === VON.log.length && dv === -1 && !VON.errs.length, 'rodada 3: com o Nóia novo e a Motorizada Rudolph a partida é idêntica quadro a quadro ao jogo normal', dv === -1 ? VON.log.length + ' quadros' : { i: dv, off: OFF.log[dv], on: VON.log[dv] });
+    const VK = await run('?natal', 'motoca', { cabeca: 'noel', frame: 'rudolph', jersey: 'noel', bag: 'saco', model: 'caicara' });
+    let dk = -1; for (let i = 0; i < Math.min(OFF.log.length, VK.log.length); i++) if (OFF.log[i] !== VK.log[i]) { dk = i; break; }
+    ok(OFF.log.length === VK.log.length && dk === -1 && !VK.errs.length, 'rodada 4: com o uniforme completo do Papai Noel, saco e Motorizada Rudolph a partida é idêntica quadro a quadro ao jogo normal', dk === -1 ? VK.log.length + ' quadros' : { i: dk, off: OFF.log[dk], on: VK.log[dk] });
     const LOFF = await run('', 'livre'), LON = await run('?natal', 'livre');
     let dl = -1; for (let i = 0; i < Math.min(LOFF.log.length, LON.log.length); i++) if (LOFF.log[i] !== LON.log[i]) { dl = i; break; }
     ok(LOFF.log.length === LON.log.length && dl === -1 && !LOFF.errs.length && !LON.errs.length, 'Modo Livre: estado idêntico quadro a quadro com o Natal ligado e desligado', dl === -1 ? LON.log.length + ' quadros' : { i: dl, off: LOFF.log[dl], on: LON.log[dl] });

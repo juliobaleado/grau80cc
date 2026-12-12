@@ -33,21 +33,13 @@ window.__studio = o => {
   const sc = q => { const r = M.transformPoint(new DOMPoint(q[0], q[1])); return [r.x, r.y]; };
   return { head: sc(s.head), hand: sc(G2.hand), hip: sc(G2.hip) };
 };
-// folga mínima (m) entre a Motorizada Rudolph e o piloto, em todos os ângulos de 0 a 1,5 rad, sentado e em pé
-window.__rudFolga = () => { if (!cheat) toggleCheat(); const out = {};
-  const segD = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
-  for (const m of Object.keys(GEO)) { Object.assign(pick, { model: m, frame: 'rudolph' }); applyLook(); const G = GEO[m]; let worst = { cab: 9, braco: 9 };
-    for (let th = 0; th <= (window.__thMax || 1.36); th += 0.05) for (const st of [0, 1]) {
-      const lean = -th * 0.6 - st * 0.2, hip = [G.hip[0] - st * 0.14, G.hip[1] + st * 0.17], ta = lean - 0.5;
-      const tp = (px, py) => [hip[0] + px * Math.cos(ta) - py * Math.sin(ta), hip[1] + px * Math.sin(ta) + py * Math.cos(ta)];
-      const sh = tp(0, 0.48), head = tp(0.06, 0.7), hand = G.hand, el = [(sh[0] + hand[0]) / 2 - 0.02, (sh[1] + hand[1]) / 2 - 0.1];
-      for (const q of natalRudPts().slice(1)) { const c = Math.hypot(q[0] - head[0], q[1] - head[1]) - 0.19, b = Math.min(segD(q, sh, el), segD(q, el, hand)) - 0.05;
-        if (c < worst.cab) worst.cab = +c.toFixed(3), worst.thc = +th.toFixed(2), worst.stc = st; if (b < worst.braco) worst.braco = +b.toFixed(3), worst.thb = +th.toFixed(2); } }
-    out[m] = worst; }
-  return out; };
+// ajuste temporário de ancoragem (só no estúdio, pra iterar): RUDA_AJ='{"monark":{"len":0.3}}'
+window.__RUDA = RUDA;
+window.__rudPtsDe = m => { if (!cheat) toggleCheat(); Object.assign(pick, { model: m, frame: 'rudolph' }); applyLook(); return natalRudPts(); };
+window.__rudSet = aj => { for (const [m, o] of Object.entries(aj || {})) Object.assign(RUDA[m], o); };
 window.__studioInfo = () => ({ W, H, DPR, R });
 `;
-html = html.slice(0, j) + HOOK + html.slice(j);
+html = html.slice(0, j) + HOOK + require('./natal-folga.js') + html.slice(j); // folga visual: testes/natal-folga.js
 const PORT = 8844;
 const srv = http.createServer((q, r) => {
   const u = q.url.split('?')[0];
@@ -73,11 +65,38 @@ const errs = [];
   await p.setViewport({ width: 1280, height: 720, deviceScaleFactor: 2 });
   await p.goto(`http://127.0.0.1:${PORT}/?natal`, { waitUntil: 'load' });
   await new Promise(r => setTimeout(r, 500));
+  if (process.env.RUDA_AJ) await p.evaluate(aj => window.__rudSet(aj), JSON.parse(process.env.RUDA_AJ));
   await p.evaluate(() => { // esconde tudo menos o canvas (e os ancestrais dele)
     const n = document.getElementById('natalGate'); if (n) n.remove();
     for (let e = document.getElementById('cv'); e && e !== document.body; e = e.parentElement) for (const sib of e.parentElement.children) if (sib !== e && sib.tagName !== 'SCRIPT') sib.style.visibility = 'hidden';
     document.documentElement.classList.remove('natal-lab-faixa'); });
-  if (QUAIS.includes('folga')) console.log(JSON.stringify(await p.evaluate(() => window.__rudFolga()), null, 0));
+  if (process.env.EXTRA) await require(process.env.EXTRA)(p); // script de medição avulso (só no estúdio)
+  if (QUAIS.includes('ajuste')) { // busca de ancoragem: menor mudança (tamanho, inclinação, raiz) com folga visual >= ALVO
+    const ALVO = +(process.env.ALVO || 0.08), SO = process.env.SO ? process.env.SO.split(',') : MODELOS, TH = +(process.env.THMAX || 1.36);
+    const K = (process.env.K || '1,0.92,0.84,0.76,0.68,0.6').split(',').map(Number), DA = (process.env.DA || '0,-0.05,-0.1,-0.15,0.05').split(',').map(Number);
+    const TX = (process.env.TX || '0').split(',').map(Number), TY = (process.env.TY || '0').split(',').map(Number);
+    const DX = (process.env.DX || '0,0.02,0.04,0.06,0.08').split(',').map(Number), DY = (process.env.DY || '0,-0.02,-0.04,-0.06,0.02').split(',').map(Number);
+    for (const m of SO) {
+      const { cab, braco } = await p.evaluate((m, TH) => window.__rudFolga({ contornos: m, thMax: TH }), m, TH);
+      // mapa de distâncias (chanfro 3-4, célula de 4 mm) a partir dos contornos
+      const mapa = pts => { const h = 0.004, x0 = -0.6, y0 = -0.6, nx = 700, ny = 600, D = new Float32Array(nx * ny).fill(1e9);
+        for (const [x, y] of pts) { const i = Math.round((x - x0) / h), j = Math.round((y - y0) / h); if (i >= 0 && j >= 0 && i < nx && j < ny) D[j * nx + i] = 0; }
+        const a = 1, d = Math.SQRT2; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let v = D[j * nx + i]; if (i) v = Math.min(v, D[j * nx + i - 1] + a); if (j) { v = Math.min(v, D[(j - 1) * nx + i] + a); if (i) v = Math.min(v, D[(j - 1) * nx + i - 1] + d); if (i < nx - 1) v = Math.min(v, D[(j - 1) * nx + i + 1] + d); } D[j * nx + i] = v; }
+        for (let j = ny - 1; j >= 0; j--) for (let i = nx - 1; i >= 0; i--) { let v = D[j * nx + i]; if (i < nx - 1) v = Math.min(v, D[j * nx + i + 1] + a); if (j < ny - 1) { v = Math.min(v, D[(j + 1) * nx + i] + a); if (i < nx - 1) v = Math.min(v, D[(j + 1) * nx + i + 1] + d); if (i) v = Math.min(v, D[(j + 1) * nx + i - 1] + d); } D[j * nx + i] = v; }
+        return ([x, y]) => { const i = Math.round((x - x0) / h), j = Math.round((y - y0) / h); return i >= 0 && j >= 0 && i < nx && j < ny ? D[j * nx + i] * h : 9; }; };
+      const dC = mapa(cab), dB = mapa(braco);
+      const a0 = await p.evaluate(m => JSON.parse(JSON.stringify(window.__RUDA[m])), m); const res = [];
+      for (const tx of TX) for (const ty of TY) for (const k of K) for (const da of DA) for (const dx of DX) for (const dy of DY) {
+        const custo = (1 - k) * 3 + Math.abs(da) * 2.5 + dx * 4 + Math.abs(dy) * 4 + tx * 6 + Math.abs(ty) * 3;
+        const P = await p.evaluate((m, a0, o) => { const sh = (v, x, y) => v && [v[0] + x, v[1] + y, ...v.slice(2)]; Object.assign(window.__RUDA[m], { len: a0.len * o.k, ang: a0.ang + o.da, base: [a0.base[0] + o.dx + o.tx, a0.base[1] + o.dy + o.ty], nose: sh(a0.nose, o.tx, o.ty), lamp: sh(a0.lamp, o.tx, o.ty) }); const r = window.__rudPtsDe(m); Object.assign(window.__RUDA[m], a0); return r; }, m, a0, { k, da, dx, dy, tx, ty });
+        let fc = 9, fb = 9; for (const q of P) { fc = Math.min(fc, dC(q) - q[2]); fb = Math.min(fb, dB(q) - 0.06 - q[2]); }
+        res.push({ custo: +custo.toFixed(3), tx, ty, k, da, dx, dy, len: +(a0.len * k).toFixed(3), ang: +(a0.ang + da).toFixed(2), cab: +fc.toFixed(3), braco: +fb.toFixed(3) });
+      }
+      const ok = res.filter(r => r.cab >= ALVO && r.braco >= ALVO).sort((a, b) => a.custo - b.custo), melhor = res.slice().sort((a, b) => b.cab - a.cab)[0];
+      console.log(m.padEnd(9), 'mais barato >= alvo:', JSON.stringify(ok[0] || null), '\n          maior folga:', JSON.stringify(melhor));
+    }
+  }
+  if (QUAIS.includes('folga')) { const f = await p.evaluate(() => window.__rudFolga()); for (const [m, v] of Object.entries(f)) console.log(m.padEnd(9), 'cabeça', v.cab, JSON.stringify(v.ondeCab), '· capacete', v.capacete, 'noel', v.noel, 'noia', v.noia, '· braço', v.braco); }
   // o desenho vai pra uma <img> por cima de tudo: a captura não depende do canvas (que zera se a janela redimensionar)
   const draw = (o, t = 1000) => p.evaluate(async (o, t) => {
     window.__vt = t; const r = window.__studio(o), cv = document.getElementById('cv');

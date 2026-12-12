@@ -4665,7 +4665,7 @@ html.kid #fbBtn { display: none !important; }
   };
   // cosméticos de Natal (só no laboratório): entram nas linhas que já existem, travados pelas conquistas natalinas
   const RUDC = '#7b4a26', NOIA_TRAVA = ['helmet', 'jersey', 'shorts', 'bag']; // cor da Motorizada Rudolph; linhas travadas pela fantasia
-  let natalNoiaOn = false, natalRudOn = false;
+  let natalNoiaOn = false;
   if (NATAL) {
     LOOKS.bag.opts.saco = { name: 'Saco do Papai Noel', c: '#b3121f', ink: '#ffffff', text: '', saco: true, lock: 'n26_entrega' };
     LOOKS.jersey.opts.noel = { name: 'Barriga do Papai Noel', base: '#c8102e', trim: '#f4f2ec', belly: true, lock: 'n26_ceia' };
@@ -5180,13 +5180,13 @@ html.kid #fbBtn { display: none !important; }
 
   function drawBike(x, y, S) {
     if (NATAL && HAT === 'noia' && !natalNoiaOn) return natalNoiaBike(x, y, S); // fantasia do Nóia: troca só as cores do desenho
-    if (NATAL && FRAME === RUDC && !natalRudOn) return natalRudBike(x, y, S); // Motorizada Rudolph: chifres e nariz por cima de tudo
     C.save();
     const G = GEO[MODEL] || GEO.monark, LB = G.lv || L, RB = G.rv || R;
     C.translate(x, y + (R - RB) * S); C.rotate(-s.th); C.scale(S, -S);
     C.lineCap = 'round'; C.lineJoin = 'round';
     wheel(0, 0, G.wheel, RB); wheel(LB, 0, G.wheel, RB);
     FRAMES[MODEL in FRAMES ? MODEL : 'monark'](FRAME);
+    if (NATAL && FRAME === RUDC) natalRudolph(performance.now() / 1000); // Motorizada Rudolph: presa na moto, atrás do piloto
 
     // piloto: o tronco compensa parte do ângulo da moto
     const st = Math.max(s.stand, Math.sin(s.pull * Math.PI) * 0.8); // em pé: segurando o Puxa, ou no tranco da puxada
@@ -5206,8 +5206,17 @@ html.kid #fbBtn { display: none !important; }
     const fx = ankle[0] - 0.53, fy = ankle[1] + 0.07;
     const hem = [hip[0] + (knee[0] - hip[0]) * 0.9, hip[1] + (knee[1] - hip[1]) * 0.9];
     if (NATAL && natalNoiaOn) { natalNoiaCorpo({ hip, sh, head, elbow, hand, knee, ankle, ta, lean }); C.restore(); return; } // fantasia do Nóia: corpo próprio
-    line([hem, knee, ankle], 0.075, SKIN);
-    line([hip, hem], 0.13, SHORTS);
+    const kitNoel = natalKitNoel();
+    if (kitNoel) { // calça vermelha do uniforme até o tornozelo, com vinco e barra de pelo branco (o chinelo continua)
+      const ak = [ankle[0] + (knee[0] - ankle[0]) * 0.12, ankle[1] + (knee[1] - ankle[1]) * 0.12];
+      line([hip, knee], 0.13, NOEL.verm); line([knee, ak], 0.1, NOEL.verm);
+      C.globalAlpha = 0.3; line([[hip[0] + (knee[0] - hip[0]) * 0.2, hip[1] + (knee[1] - hip[1]) * 0.2 - 0.03], [knee[0], knee[1] - 0.03], [knee[0] + (ak[0] - knee[0]) * 0.8 - 0.025, knee[1] + (ak[1] - knee[1]) * 0.8]], 0.03, NOEL.sombra); C.globalAlpha = 1;
+      line([ak, [ak[0] + (ankle[0] - ak[0]) * 0.55, ak[1] + (ankle[1] - ak[1]) * 0.55]], 0.115, NOEL.branco);
+      line([[ak[0] + (ankle[0] - ak[0]) * 0.55, ak[1] + (ankle[1] - ak[1]) * 0.55], ankle], 0.06, SKIN);
+    } else {
+      line([hem, knee, ankle], 0.075, SKIN);
+      line([hip, hem], 0.13, SHORTS);
+    }
     line([[0.47 + fx, -0.125 + fy], [0.65 + fx, -0.125 + fy]], 0.02, '#f3efe6');
     line([[0.51 + fx, -0.1 + fy], [0.63 + fx, -0.105 + fy]], 0.04, SKIN);
     line([[0.555 + fx, -0.075 + fy], [0.6 + fx, -0.11 + fy]], 0.012, '#f3efe6');
@@ -5229,10 +5238,13 @@ html.kid #fbBtn { display: none !important; }
     if (NATAL && s.nt && s.nt.thr > 0) natalArm(s.nt.thr); // braço da entrega por cima do saco (pega os presentes e arremessa)
     C.restore();
 
-    line([sh, sleeve], 0.1, JERSEY.base);
-    line([sleeve, [sleeve[0] + (elbow[0] - sleeve[0]) * 0.12, sleeve[1] + (elbow[1] - sleeve[1]) * 0.12]], 0.1, JERSEY.trim);
-    line([sleeve, elbow, hand], 0.065, SKIN);
-    C.fillStyle = SKIN; C.beginPath(); C.arc(hand[0], hand[1], 0.035, 0, Math.PI * 2); C.fill();
+    if (kitNoel) noelManga(sh, elbow, hand); // manga comprida vermelha com punho branco
+    else {
+      line([sh, sleeve], 0.1, JERSEY.base);
+      line([sleeve, [sleeve[0] + (elbow[0] - sleeve[0]) * 0.12, sleeve[1] + (elbow[1] - sleeve[1]) * 0.12]], 0.1, JERSEY.trim);
+      line([sleeve, elbow, hand], 0.065, SKIN);
+      C.fillStyle = SKIN; C.beginPath(); C.arc(hand[0], hand[1], 0.035, 0, Math.PI * 2); C.fill();
+    }
 
     // cabeça com capacete aberto de aba (sem viseira)
     C.save(); C.translate(head[0], head[1]); C.rotate(lean);
@@ -5405,6 +5417,21 @@ html.kid #fbBtn { display: none !important; }
   }
   // entrega em 6 tempos (quadro do tronco: -x costas, y ao longo da coluna): o braço vai pra trás, pega os presentes no saco,
   // arma, arremessa em arco pro grupo, acena enquanto eles pegam e volta
+  // uniforme completo do Papai Noel: com a Barriga do Papai Noel (camisa) E o gorro com barba (cabeça) equipados juntos,
+  // o piloto ganha manga comprida vermelha com punho branco e calça vermelha até o tornozelo (o chinelo continua). Só a
+  // barriga, ou só o gorro, mantém o resto do visual escolhido. A bermuda escolhida fica guardada e volta ao tirar uma
+  // das duas peças (mesmo padrão da fantasia do Nóia: a combinação muda o desenho sem apagar escolhas). Sem trava nova.
+  const natalKitNoel = () => NATAL && !!JERSEY.belly && HAT === 'noel';
+  const NOEL = { verm: '#c8102e', sombra: '#9e0c24', branco: '#f4f2ec' };
+  // manga comprida do uniforme: do ombro ao punho (largura afina), punho de pelo branco e a mão
+  function noelManga(sh, el, hand, w = 0.1) {
+    const at = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], wr = at(el, hand, 0.74), cf = at(el, hand, 0.6);
+    line([sh, el], w, NOEL.verm); line([el, cf], w * 0.9, NOEL.verm);
+    C.globalAlpha = 0.35; line([at(sh, el, 0.15), el, at(el, cf, 0.6)], w * 0.35, NOEL.sombra); C.globalAlpha = 1; // vinco da manga
+    line([cf, wr], w * 1.05, NOEL.branco); // punho branco
+    line([wr, hand], 0.06, SKIN);
+    C.fillStyle = SKIN; C.beginPath(); C.arc(hand[0], hand[1], 0.035, 0, Math.PI * 2); C.fill();
+  }
   function natalArm(thr) {
     const p = 1 - thr / NTHR, sh = [0.0, 0.47];
     const K = [[0, [0.1, 0.24]], [0.14, [-0.3, 0.52]], [0.22, [-0.3, 0.42]], [0.33, [-0.3, 0.58]], [0.43, [-0.42, 0.76]], [NREL, [0.14, 1.0]], [0.64, [0.3, 0.92]], [0.85, [0.24, 0.98]], [1, [0.1, 0.24]]];
@@ -5413,7 +5440,7 @@ html.kid #fbBtn { display: none !important; }
     const hand = [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e];
     if (p > 0.64 && p < 0.85) hand[0] += Math.sin(p * 60) * 0.04; // tchauzinho
     const el = [(sh[0] + hand[0]) / 2 - 0.07, (sh[1] + hand[1]) / 2 - 0.03];
-    line([sh, el], 0.09, JERSEY.base); line([el, hand], 0.06, SKIN);
+    if (natalKitNoel()) noelManga(sh, el, hand, 0.09); else { line([sh, el], 0.09, JERSEY.base); line([el, hand], 0.06, SKIN); }
     if (p > 0.2 && p < NREL) for (let j = 0; j < 3; j++) { // presentes na mão, do saco até o arremesso
       const gx = hand[0] - 0.07 + j * 0.045, gy = hand[1] + 0.01 + (j % 2) * 0.04;
       C.fillStyle = NLIGHT[j]; C.fillRect(gx, gy, 0.075, 0.075); C.fillStyle = '#ffd21f'; C.fillRect(gx + 0.03, gy, 0.015, 0.075);
@@ -5578,22 +5605,86 @@ html.kid #fbBtn { display: none !important; }
     }
   }
   // contorno peludo fechado (cabeça, mão, pé): pontas em volta de uma elipse, mais longas onde a = topo/trás
-  function bolaPeluda(cx, cy, rx, ry, cor, n, sem, puxa = 0) {
+  function bolaPeluda(cx, cy, rx, ry, cor, n, sem, puxa = 0, irreg = 0) { // irreg: pontas com espaçamento e tamanho variados
     C.fillStyle = cor; C.beginPath();
     for (let i = 0; i <= n * 2; i++) {
-      const a = i / (n * 2) * Math.PI * 2, spike = i % 2 === 1, h = nh(sem + i);
-      const k = spike ? 1.13 + 0.1 * h + puxa * Math.max(0, Math.sin(a + 0.6)) * 0.12 : 0.97;
-      const x = cx + Math.cos(a + (spike ? -0.06 : 0)) * rx * k, y = cy + Math.sin(a + (spike ? -0.06 : 0)) * ry * k;
+      const spike = i % 2 === 1, h = nh(sem + i), a = (i + (irreg && i < n * 2 ? (nh(sem + 50 + i) - 0.5) * 0.7 : 0)) / (n * 2) * Math.PI * 2;
+      const k = spike ? 1.13 + (0.1 + 0.22 * irreg) * h + puxa * Math.max(0, Math.sin(a + 0.6)) * 0.12 : 0.97;
+      const x = cx + Math.cos(a + (spike ? -0.06 - 0.12 * irreg * h : 0)) * rx * k, y = cy + Math.sin(a + (spike ? -0.06 - 0.12 * irreg * h : 0)) * ry * k;
       i ? C.lineTo(x, y) : C.moveTo(x, y);
     }
     C.closePath(); C.fill();
   }
+  // contorno de um membro com anatomia: espinha amostrada (quadril→joelho→tornozelo, ou ombro→cotovelo→punho) e meia
+  // largura de cada lado em função da posição s (0 a 1); lado +n = frente/cima (coxa, rótula, canela), lado −n = trás
+  // (posterior da coxa, dobra do joelho, panturrilha). Devolve os dois lados pra preencher e pra pôr os tufos.
+  function membroContorno(pts, frente, tras, N = 40) {
+    const segs = []; let tot = 0;
+    for (let i = 0; i < pts.length - 1; i++) { const L = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]); segs.push(L); tot += L; }
+    const at = d => { let i = 0; while (i < segs.length - 1 && d > segs[i]) { d -= segs[i]; i++; } const t = Math.min(1, d / segs[i]); return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t]; };
+    const sk = segs[0] / tot, A = [], B = [];
+    for (let k = 0; k <= N; k++) {
+      const s = k / N, p = at(s * tot), p0 = at(Math.max(0, s - 0.07) * tot), p1 = at(Math.min(1, s + 0.07) * tot); // tangente suavizada: dobra redonda no joelho
+      const L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1, n = [-(p1[1] - p0[1]) / L, (p1[0] - p0[0]) / L];
+      const wf = frente(s, sk), wt = tras(s, sk);
+      A.push([p[0] + n[0] * wf, p[1] + n[1] * wf, n[0], n[1]]); B.push([p[0] - n[0] * wt, p[1] - n[1] * wt, -n[0], -n[1]]);
+    }
+    return { A, B, sk };
+  }
+  // tufos de pelo na borda: espaçamento, tamanho e inclinação variam (hash fixo, sem sorteio), puxados no sentido do pelo
+  // (desce pelo membro); às vezes saem em par. Nada de serrilha regular.
+  function tufosBorda(lado, cor, sem, s0 = 0, s1 = 1, esc = 1) {
+    const n = lado.length - 1; let s = s0 + 0.02 * nh(sem); let i = 0;
+    C.fillStyle = cor;
+    while (s < s1) {
+      const h = nh(sem + i * 7), h2 = nh(sem + i * 7 + 3), k = Math.min(n - 1, Math.floor(s * n)), f = s * n - k, a = lado[k], b = lado[k + 1];
+      const p = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], nr = [a[2], a[3]], u = [b[0] - a[0], b[1] - a[1]], ul = Math.hypot(u[0], u[1]) || 1, ud = [u[0] / ul, u[1] / ul];
+      const len = (0.014 + 0.024 * h * h + (h2 > 0.82 ? 0.012 : 0)) * esc, base = (0.012 + 0.01 * h2) * esc, inc = 0.35 + 0.5 * h2; // inclina pra baixo do membro
+      for (let r = 0; r < (h2 > 0.7 ? 2 : 1); r++) {
+        const q = [p[0] + ud[0] * r * base * 0.9, p[1] + ud[1] * r * base * 0.9], L2 = len * (r ? 0.7 : 1);
+        const tip = [q[0] + nr[0] * L2 + ud[0] * L2 * inc, q[1] + nr[1] * L2 + ud[1] * L2 * inc];
+        C.beginPath(); C.moveTo(q[0] - ud[0] * base, q[1] - ud[1] * base); C.quadraticCurveTo(q[0] + nr[0] * L2 * 0.5, q[1] + nr[1] * L2 * 0.5, tip[0], tip[1]);
+        C.lineTo(q[0] + ud[0] * base * 0.6 - nr[0] * 0.004, q[1] + ud[1] * base * 0.6 - nr[1] * 0.004); C.closePath(); C.fill();
+      }
+      s += (0.03 + 0.06 * nh(sem + i * 7 + 5)) * (s1 - s0 > 0.5 ? 1 : 0.7); i++;
+    }
+  }
+  // fios internos curtos e curvos (volume), poucos e espalhados, mais escuros no lado de trás e claros em cima
+  function fiosMembro(A, B, sem, nf) {
+    C.lineWidth = 0.005;
+    for (let i = 0; i < nf; i++) {
+      const h = nh(sem + i * 11), h2 = nh(sem + i * 11 + 1), k = Math.min(A.length - 2, Math.floor((0.06 + 0.88 * h) * (A.length - 1))), t = 0.2 + 0.6 * h2;
+      const a = A[k], b = B[k], a2 = A[k + 1], b2 = B[k + 1], p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], d = [(a2[0] + b2[0] - a[0] - b[0]) / 2, (a2[1] + b2[1] - a[1] - b[1]) / 2], dl = Math.hypot(d[0], d[1]) || 1;
+      const L = 0.016 + 0.014 * nh(sem + i * 11 + 2), u = [d[0] / dl, d[1] / dl], nn = [a[0] - b[0], a[1] - b[1]], nl = Math.hypot(nn[0], nn[1]) || 1;
+      C.strokeStyle = t < 0.45 ? 'rgba(150, 205, 100, .32)' : 'rgba(28, 60, 16, .4)';
+      C.beginPath(); C.moveTo(p[0], p[1]); C.quadraticCurveTo(p[0] + u[0] * L * 0.5 + nn[0] / nl * 0.006, p[1] + u[1] * L * 0.5 + nn[1] / nl * 0.006, p[0] + u[0] * L, p[1] + u[1] * L); C.stroke();
+    }
+  }
+  // perna do Nóia: coxa grossa (cheia em cima), joelho mais estreito com a rótula marcada, panturrilha saliente atrás e
+  // tornozelo fino; sombra no lado de trás, luz em cima da coxa, tufos irregulares na silhueta
+  function noiaPerna(hip, knee, ankle) {
+    const N = NOIA, sm = (x, a, b) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, bump = (x, c, w) => Math.exp(-(((x - c) / w) ** 2));
+    const frente = (s, sk) => s < sk ? 0.068 + 0.012 * bump(s / sk, 0.38, 0.35) - 0.02 * sm(s / sk, 0.55, 1) + 0.007 * bump(s / sk, 0.97, 0.08) : 0.054 - 0.008 * sm((s - sk) / (1 - sk), 0, 0.2) + 0.004 * bump((s - sk) / (1 - sk), 0.35, 0.25) - 0.014 * sm((s - sk) / (1 - sk), 0.5, 1);
+    const tras = (s, sk) => s < sk ? 0.066 - 0.006 * sm(s / sk, 0.2, 0.7) - 0.018 * sm(s / sk, 0.7, 1) : 0.044 + 0.048 * bump((s - sk) / (1 - sk), 0.32, 0.2) - 0.012 * sm((s - sk) / (1 - sk), 0.6, 1);
+    const { A, B, sk } = membroContorno([hip, knee, ankle], frente, tras, 48);
+    tufosBorda(B, N.escuro, 311, 0.04, 0.96, 1.05); // tufos de trás (escuros, atrás da perna)
+    const path = () => { C.beginPath(); A.forEach((p, i) => i ? C.lineTo(p[0], p[1]) : C.moveTo(p[0], p[1])); for (let i = B.length - 1; i >= 0; i--) C.lineTo(B[i][0], B[i][1]); C.closePath(); };
+    path(); C.fillStyle = N.pelo; C.fill();
+    C.save(); path(); C.clip();
+    C.strokeStyle = 'rgba(28, 60, 16, .26)'; C.lineWidth = 0.032; C.beginPath(); B.forEach((p, i) => i ? C.lineTo(p[0] - p[2] * 0.012, p[1] - p[3] * 0.012) : C.moveTo(p[0] - p[2] * 0.012, p[1] - p[3] * 0.012)); C.stroke(); // sombra de trás
+    C.strokeStyle = 'rgba(150, 205, 100, .3)'; C.lineWidth = 0.022; C.beginPath(); A.slice(4, Math.round(sk * 48) - 4).forEach((p, i) => i ? C.lineTo(p[0] - p[2] * 0.016, p[1] - p[3] * 0.016) : C.moveTo(p[0] - p[2] * 0.016, p[1] - p[3] * 0.016)); C.stroke(); // luz em cima da coxa
+    const kc = A[Math.round(sk * 48)]; C.fillStyle = 'rgba(150, 205, 100, .4)'; C.beginPath(); C.ellipse(kc[0] - kc[2] * 0.02, kc[1] - kc[3] * 0.02, 0.026, 0.02, Math.atan2(kc[3], kc[2]), 0, Math.PI * 2); C.fill(); // rótula
+    const kb = B[Math.round(sk * 48)]; C.strokeStyle = 'rgba(28, 60, 16, .5)'; C.lineWidth = 0.006; C.beginPath(); C.moveTo(kb[0] - kb[2] * 0.004, kb[1] - kb[3] * 0.004); C.lineTo(kb[0] - kb[2] * 0.03, kb[1] - kb[3] * 0.03); C.stroke(); // dobra do joelho
+    fiosMembro(A, B, 401, 14);
+    C.restore();
+    tufosBorda(A, N.pelo, 211, 0.03, 0.97, 0.95); // tufos da frente (mesma cor do pelo, saem da silhueta)
+  }
   function natalNoiaCorpo(P) {
     const { hip, sh, head, elbow, hand, knee, ankle, ta, lean } = P, N = NOIA;
     // perna peluda inteira (coxa grossa afinando até o tornozelo) e o pé grande de pé-grande, descalço no pedal
-    peloMembro([hip, knee, ankle], 0.128, 0.09, N.pelo, N.escuro, 11);
+    noiaPerna(hip, knee, ankle);
     C.save(); C.translate(ankle[0], ankle[1] - 0.035);
-    bolaPeluda(0.05, 0.005, 0.125, 0.058, N.pelo, 10, 40);
+    bolaPeluda(0.05, 0.005, 0.125, 0.058, N.pelo, 10, 40, 0, 1);
     C.fillStyle = N.escuro; C.beginPath(); C.ellipse(0.06, -0.035, 0.12, 0.02, 0, 0, Math.PI * 2); C.fill(); // sola
     C.fillStyle = N.claro; for (const [tx, ty] of [[0.165, 0.02], [0.178, -0.006], [0.165, -0.03]]) { C.beginPath(); C.ellipse(tx, ty, 0.024, 0.017, 0, 0, Math.PI * 2); C.fill(); } // dedões
     C.fillStyle = '#e8e2c8'; for (const [tx, ty] of [[0.188, 0.022], [0.2, -0.004], [0.188, -0.028]]) { C.beginPath(); C.ellipse(tx, ty, 0.008, 0.006, 0, 0, Math.PI * 2); C.fill(); } // unhas
@@ -5601,11 +5692,14 @@ html.kid #fbBtn { display: none !important; }
     // tronco: saco nas costas e o suéter natalino por cima de um corpo largo (o volume do pelo aparece no pescoço e na barra)
     C.save(); C.translate(hip[0], hip[1]); C.rotate(ta);
     drawBag();
-    bolaPeluda(0.0, 0.5, 0.11, 0.06, N.pelo, 8, 70, 0.6); // pelo saindo pela gola
+    // pescoço: massa de pelo do peito até embaixo da cabeça (a cabeça cobre o alto); sombra embaixo do queixo
+    bolaPeluda(0.02, 0.575, 0.112, 0.105, N.escuro, 9, 70, 0.4);
+    bolaPeluda(0.03, 0.56, 0.1, 0.09, N.pelo, 8, 74, 0.6);
     // franja de pelo saindo por baixo da barra do suéter (contínua: a parte de cima fica escondida atrás da barra)
-    C.fillStyle = N.pelo; C.beginPath(); C.moveTo(-0.12, 0.0);
-    for (let i = 0; i <= 10; i++) { const x = -0.12 + i * 0.024; C.lineTo(x, i % 2 ? -0.062 - 0.012 * nh(i + 5) : -0.035); }
-    C.lineTo(0.12, 0.0); C.closePath(); C.fill();
+    // (pontas de largura, comprimento e inclinação diferentes, nada de dente regular)
+    C.fillStyle = N.pelo; C.beginPath(); C.moveTo(-0.125, 0.0); C.lineTo(-0.125, -0.03);
+    for (let x = -0.125, i = 0; x < 0.12; i++) { const w = 0.016 + 0.026 * nh(i + 17), h = nh(i + 5), tx = Math.min(0.125, x + w * (0.35 + 0.4 * nh(i + 41))); C.lineTo(tx, -0.04 - 0.038 * h * h - (h > 0.85 ? 0.012 : 0)); x = Math.min(0.125, x + w); C.lineTo(x, -0.026 - 0.012 * nh(i + 29)); }
+    C.lineTo(0.125, 0.0); C.closePath(); C.fill();
     rrect(-0.122, -0.03, 0.244, 0.55, 0.085); C.fillStyle = N.sueter; C.fill();
     C.save(); rrect(-0.122, -0.03, 0.244, 0.55, 0.085); C.clip();
     C.fillStyle = N.sueterEsc; C.fillRect(-0.13, -0.05, 0.06, 0.62); // lado das costas na sombra
@@ -5623,22 +5717,29 @@ html.kid #fbBtn { display: none !important; }
     C.strokeStyle = 'rgba(0, 0, 0, .22)'; C.lineWidth = 0.006; C.beginPath();
     for (let x = -0.12; x < 0.13; x += 0.022) { C.moveTo(x, -0.04); C.lineTo(x, 0.02); C.moveTo(x, 0.48); C.lineTo(x, 0.53); } C.stroke();
     C.restore();
+    // pelo do peito transbordando por cima da gola (tufos de tamanhos diferentes, caindo pra frente)
+    C.fillStyle = N.pelo; for (const [x, l, a] of [[-0.06, 0.03, 0.3], [-0.025, 0.045, -0.1], [0.012, 0.035, 0.2], [0.045, 0.05, -0.25], [0.08, 0.03, 0.1]]) { C.beginPath(); C.moveTo(x - 0.022, 0.53); C.quadraticCurveTo(x, 0.53 - l * 0.4, x + Math.sin(a) * l, 0.53 - l); C.lineTo(x + 0.02, 0.53); C.closePath(); C.fill(); }
     line([[-0.11, 0.47], [0.03, 0.45], [0.0, 0.14]], 0.03, '#1b1d20'); // alça do saco
     if (s.nt && s.nt.thr > 0) natalArm(s.nt.thr);
     C.restore();
     // braço: manga comprida do suéter até o punho (listras e punho canelado), tufo de pelo saindo do punho e a mão peluda com garras
     const at = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
     const wr = at(elbow, hand, 0.66), cf = at(elbow, hand, 0.5);
-    line([sh, elbow, wr], 0.118, N.sueter);
+    line([sh, elbow, wr], 0.138, N.sueter);
     C.lineCap = 'butt'; // listras e punho com corte reto (o resto do boneco segue com ponta redonda)
-    for (const t of [0.5, 0.74]) line([at(sh, elbow, t), at(sh, elbow, t + 0.05)], 0.118, N.vermelho);
+    for (const t of [0.5, 0.74]) line([at(sh, elbow, t), at(sh, elbow, t + 0.05)], 0.138, N.vermelho);
     { const a0 = at(sh, elbow, 0.58), a1 = at(sh, elbow, 0.66), du = [a1[0] - a0[0], a1[1] - a0[1]], L = Math.hypot(du[0], du[1]), u = [du[0] / L, du[1] / L], n = [-u[1], u[0]];
-      C.strokeStyle = N.verde; C.lineWidth = 0.012; C.beginPath(); for (let i = 0; i <= 6; i++) { const w = -0.05 + i * (0.1 / 6), z = (i % 2) * 0.022; C.lineTo(a0[0] + n[0] * w + u[0] * z, a0[1] + n[1] * w + u[1] * z); } C.stroke(); }
-    line([cf, wr], 0.124, N.vermelho); C.lineCap = 'round';
-    C.strokeStyle = 'rgba(0, 0, 0, .22)'; C.lineWidth = 0.005; { const du = [wr[0] - cf[0], wr[1] - cf[1]], L = Math.hypot(du[0], du[1]), n = [-du[1] / L, du[0] / L]; C.beginPath(); for (let i = -2; i <= 2; i++) { const o = i * 0.022; C.moveTo(cf[0] + n[0] * o, cf[1] + n[1] * o); C.lineTo(wr[0] + n[0] * o, wr[1] + n[1] * o); } C.stroke(); }
-    bolaPeluda(wr[0], wr[1], 0.058, 0.058, N.pelo, 9, 27); // tufo de pelo escapando do punho
-    peloMembro([wr, at(wr, hand, 0.7)], 0.085, 0.08, N.pelo, N.escuro, 21);
-    bolaPeluda(hand[0], hand[1], 0.056, 0.05, N.pelo, 8, 33);
+      C.strokeStyle = N.verde; C.lineWidth = 0.012; C.beginPath(); for (let i = 0; i <= 6; i++) { const w = -0.058 + i * (0.116 / 6), z = (i % 2) * 0.022; C.lineTo(a0[0] + n[0] * w + u[0] * z, a0[1] + n[1] * w + u[1] * z); } C.stroke(); }
+    line([cf, wr], 0.144, N.vermelho); C.lineCap = 'round';
+    C.strokeStyle = 'rgba(0, 0, 0, .22)'; C.lineWidth = 0.005; { const du = [wr[0] - cf[0], wr[1] - cf[1]], L = Math.hypot(du[0], du[1]), n = [-du[1] / L, du[0] / L]; C.beginPath(); for (let i = -2; i <= 2; i++) { const o = i * 0.026; C.moveTo(cf[0] + n[0] * o, cf[1] + n[1] * o); C.lineTo(wr[0] + n[0] * o, wr[1] + n[1] * o); } C.stroke(); }
+    { // antebraço peludo e grosso saindo do punho, com tufos irregulares, e a mão grande
+      const fa = membroContorno([wr, at(wr, hand, 0.8)], s2 => 0.05 - 0.006 * s2, s2 => 0.052 - 0.004 * s2, 12);
+      tufosBorda(fa.B, N.escuro, 521, 0.05, 0.95, 0.9);
+      C.beginPath(); fa.A.forEach((p, i) => i ? C.lineTo(p[0], p[1]) : C.moveTo(p[0], p[1])); for (let i = fa.B.length - 1; i >= 0; i--) C.lineTo(fa.B[i][0], fa.B[i][1]); C.closePath(); C.fillStyle = N.pelo; C.fill();
+      tufosBorda(fa.A, N.pelo, 531, 0.05, 0.95, 0.85);
+    }
+    bolaPeluda(wr[0], wr[1], 0.066, 0.064, N.pelo, 9, 27, 0, 1); // tufo de pelo escapando do punho
+    bolaPeluda(hand[0], hand[1], 0.064, 0.056, N.pelo, 8, 33, 0, 1);
     C.fillStyle = N.escuro; for (const [gx, gy] of [[0.02, 0.022], [0.03, 0.0], [0.024, -0.022]]) { C.beginPath(); C.ellipse(hand[0] + gx, hand[1] + gy, 0.017, 0.011, 0, 0, Math.PI * 2); C.fill(); } // dedos fechados no guidão
     C.fillStyle = '#e8e2c8'; for (const [gx, gy] of [[0.042, 0.022], [0.05, 0.0], [0.044, -0.022]]) { C.beginPath(); C.moveTo(hand[0] + gx, hand[1] + gy + 0.006); C.lineTo(hand[0] + gx + 0.02, hand[1] + gy - 0.004); C.lineTo(hand[0] + gx, hand[1] + gy - 0.007); C.closePath(); C.fill(); } // garras
     // cabeça própria: maior que a do piloto, peluda, com orelha, focinho, sobrancelhão rabugento e sorriso de canto
@@ -5673,7 +5774,9 @@ html.kid #fbBtn { display: none !important; }
     // touquinha de Natal torta, pequena, presa atrás do topete (o pelo continua aparecendo em volta)
     C.save(); C.translate(-0.035, 0.09); C.rotate(0.5); touca(0.075, 0, NOIA.sueter, NOIA.faixa, 0.0); C.restore();
   }
-  // Motorizada Rudolph: a frente da moto vira a cabeça de uma rena correndo de cabeça baixa. O nariz vermelho fica na ponta
+  // Motorizada Rudolph: a frente da moto vira a cabeça de uma rena correndo de cabeça baixa. Desenhada no quadro da moto,
+  // logo depois do quadro e antes do piloto (ângulo fixo na moto; se a cabeça do piloto passa perto, ela fica na frente,
+  // como já acontece com o farol). Folga visual medida de borda a borda em testes/natal-folga.js. O nariz vermelho fica na ponta
   // do farol e a galhada nasce em cima dele, à frente do guidão, inclinada ~45° pra frente (longe das mãos e da cabeça).
   // Ancoragem medida modelo a modelo na grade do estúdio (testes/natal-estudio.cjs), no referencial da moto (eixo traseiro
   // em 0,0, metros, y pra cima). As bicicletas não têm farol: ganham um farolete na carcaça marrom, preso na caixa de direção.
@@ -5681,41 +5784,50 @@ html.kid #fbBtn { display: none !important; }
   //   galhada · len: comprimento da galhada · ang: inclinação (rad, a partir da horizontal pra frente) · clamp: braçadeira até a carenagem
   const RUDA = {
     caicara: { lamp: [1.235, 0.585, 0.05], mount: [1.19, 0.6], nose: [1.3, 0.585], base: [1.23, 0.632], len: 0.34, ang: 0.79 },
-    monark: { lamp: [1.035, 0.445, 0.052], mount: [0.895, 0.44], nose: [1.102, 0.445], base: [1.04, 0.49], len: 0.33, ang: 0.75 },
-    xr: { lamp: [1.01, 0.49, 0.052], mount: [0.9, 0.48], nose: [1.077, 0.49], base: [1.015, 0.535], len: 0.33, ang: 0.76 },
-    bikelete: { lamp: [1.085, 0.39, 0.052], mount: [0.94, 0.4], nose: [1.152, 0.39], base: [1.112, 0.428], len: 0.32, ang: 0.74 },
-    bruno: { nose: [1.262, 0.675], base: [1.282, 0.772], len: 0.38, ang: 0.69, clamp: [1.212, 0.762] },
-    pop2: { nose: [1.305, 0.69], base: [1.248, 0.8], len: 0.38, ang: 0.74 },
+    monark: { lamp: [1.115, 0.405, 0.052], mount: [0.895, 0.44], nose: [1.182, 0.405], base: [1.14, 0.43], len: 0.29, ang: 0.7 },
+    xr: { lamp: [1.09, 0.45, 0.052], mount: [0.9, 0.48], nose: [1.157, 0.45], base: [1.115, 0.475], len: 0.29, ang: 0.71 },
+    bikelete: { lamp: [1.165, 0.35, 0.052], mount: [0.94, 0.4], nose: [1.232, 0.35], base: [1.212, 0.37], len: 0.28, ang: 0.69 },
+    bruno: { nose: [1.282, 0.635], base: [1.332, 0.702], len: 0.29, ang: 0.69, clamp: [1.245, 0.715] },
+    pop2: { nose: [1.325, 0.69], base: [1.298, 0.8], len: 0.34, ang: 0.7, clamp: [1.252, 0.812] },
     gs: { nose: [1.592, 0.74], base: [1.52, 0.83], len: 0.42, ang: 0.79 }
   };
-  function natalRudBike(x, y, S) {
-    natalRudOn = true;
-    try { drawBike(x, y, S); } finally { natalRudOn = false; }
-    const G = GEO[MODEL] || GEO.monark, RB = G.rv || R;
-    C.save(); C.translate(x, y + (R - RB) * S); C.rotate(-s.th); C.scale(S, -S); C.lineCap = 'round'; C.lineJoin = 'round';
-    natalRudolph(performance.now() / 1000);
-    C.restore();
-  }
-  // um chifre de rena: haste em arco saindo da raiz na direção ang, três galhos bem abertos no lado de cima (sobem e viram
-  // pra frente na ponta) e o galho de testa curto, rente, apontando pra frente por cima do nariz; afina da raiz pra ponta
+
+  // a galhada são dois chifres de formas diferentes, presos na moto (ângulo fixo no quadro da moto, nunca muda no grau):
+  //  · o da frente (lado de cá): mais claro, haste em arco, três galhos bem abertos que viram pra frente na ponta, galho de
+  //    testa rente por cima do nariz e brilho na haste;
+  //  · o de trás (lado de lá): mais escuro, menor, mais deitado pra frente e deslocado pra frente e pra baixo (aparece na
+  //    frente do outro, como na rena vista de lado), haste mais reta, só dois galhos curtos e sem galho de testa.
   const RUD_GALHOS = [[0.34, 1.0, 0.3], [0.6, 0.92, 0.28], [0.84, 0.8, 0.22]]; // [posição na haste, abertura (rad), comprimento]
-  const rudHaste = (b, len, ang) => { // pontos da haste (curva de Bézier) e o quadro (u pra frente, n pra cima)
+  const RUD_GALHOS_T = [[0.42, 1.12, 0.3], [0.74, 0.98, 0.24]];
+  function rudChifres(a) {
+    const t = a.tras || [0.045, -0.018];
+    return [
+      { b: [a.base[0] + t[0], a.base[1] + t[1]], len: a.len * 0.76, ang: a.ang - 0.17, g: RUD_GALHOS_T, cv: 0.09, testa: false, col: '#6b4224', w: 0.9 },
+      { b: a.base, len: a.len, ang: a.ang, g: RUD_GALHOS, cv: 0.16, testa: true, col: '#c98d52', hi: '#f0c98f', w: 1 }
+    ];
+  }
+  const rudHaste = (b, len, ang, cv = 0.16) => { // pontos da haste (curva de Bézier) e o quadro (u pra frente, n pra cima)
     const u = [Math.cos(ang), Math.sin(ang)], n = [-u[1], u[0]], at = (a, c) => [b[0] + u[0] * a * len + n[0] * c * len, b[1] + u[1] * a * len + n[1] * c * len];
-    const P = [at(0, 0), at(0.45, 0.16), at(1, 0.06)];
+    const P = [at(0, 0), at(0.45, cv), at(1, cv * 0.38)];
     return { u, n, q: t => { const m = 1 - t; return [m * m * P[0][0] + 2 * m * t * P[1][0] + t * t * P[2][0], m * m * P[0][1] + 2 * m * t * P[1][1] + t * t * P[2][1]]; } };
   };
   const rudGalho = (o, ang, op, L, len) => { const m = [o[0] + Math.cos(ang + op) * L * len * 0.6, o[1] + Math.sin(ang + op) * L * len * 0.6]; return [o, m, [m[0] + Math.cos(ang + op - 0.55) * L * len * 0.42, m[1] + Math.sin(ang + op - 0.55) * L * len * 0.42]]; };
-  function chifreRena(b, len, ang, col, hi) {
-    const { n, q } = rudHaste(b, len, ang), w0 = 0.048 * len / 0.36;
-    for (let i = 0; i < 10; i++) line([q(i / 10), q((i + 1) / 10)], w0 * (1 - i * 0.06), col);
-    for (const [t, op, L] of RUD_GALHOS) { const [o, m, e] = rudGalho(q(t), ang, op, L, len), w = w0 * (0.66 - t * 0.2); line([o, m], w, col); line([m, e], w * 0.8, col); }
-    const o = q(0.1); line([o, [o[0] + Math.cos(ang - 0.35) * 0.22 * len, o[1] + Math.sin(ang - 0.35) * 0.22 * len]], w0 * 0.55, col); // galho da testa
-    if (hi) { C.globalAlpha = 0.55; for (let i = 1; i < 8; i++) { const a = q(i / 10), c = q((i + 1) / 10); line([[a[0] + n[0] * w0 * 0.2, a[1] + n[1] * w0 * 0.2], [c[0] + n[0] * w0 * 0.2, c[1] + n[1] * w0 * 0.2]], w0 * 0.2, hi); } C.globalAlpha = 1; }
+  // traços de um chifre: [pontos, largura]; o mesmo serve pra desenhar e pro teste de folga
+  function rudTracos(c) {
+    const { q } = rudHaste(c.b, c.len, c.ang, c.cv), w0 = 0.048 * c.len / 0.36 * c.w, out = [];
+    for (let i = 0; i < 10; i++) out.push([[q(i / 10), q((i + 1) / 10)], w0 * (1 - i * 0.06)]);
+    for (const [t, op, L] of c.g) { const [o, m, e] = rudGalho(q(t), c.ang, op, L, c.len), w = w0 * (0.66 - t * 0.2); out.push([[o, m], w], [[m, e], w * 0.8]); }
+    if (c.testa) { const o = q(0.1); out.push([[o, [o[0] + Math.cos(c.ang - 0.35) * 0.22 * c.len, o[1] + Math.sin(c.ang - 0.35) * 0.22 * c.len]], w0 * 0.55]); } // galho da testa
+    return out;
+  }
+  function chifreRena(c) {
+    for (const [p, w] of rudTracos(c)) line(p, w, c.col);
+    if (c.hi) { const { n, q } = rudHaste(c.b, c.len, c.ang, c.cv), w0 = 0.048 * c.len / 0.36; C.globalAlpha = 0.55; for (let i = 1; i < 8; i++) { const a = q(i / 10), d = q((i + 1) / 10); line([[a[0] + n[0] * w0 * 0.2, a[1] + n[1] * w0 * 0.2], [d[0] + n[0] * w0 * 0.2, d[1] + n[1] * w0 * 0.2]], w0 * 0.2, c.hi); } C.globalAlpha = 1; }
+    else { C.globalAlpha = 0.35; const { q } = rudHaste(c.b, c.len, c.ang, c.cv); line([q(0.05), q(0.5)], 0.008, '#3d2412'); C.globalAlpha = 1; } // sombra na haste de trás
   }
   function natalRudolph(t) {
-    const a = RUDA[MODEL] || RUDA.monark;
-    // galhada: a de trás (lado oposto) mais escura e um pouco atrás; a da frente por cima, com brilho na haste
-    chifreRena([a.base[0] + 0.03, a.base[1] - 0.012], a.len * 0.94, a.ang - 0.1, '#8a5a30');
+    const a = RUDA[MODEL] || RUDA.monark, [tras, frente] = rudChifres(a);
+    chifreRena(tras);
     if (a.clamp) { line([a.clamp, a.base], 0.05, '#5e3519'); line([a.clamp, a.base], 0.02, '#2b2e33'); } // braçadeira até a carenagem
     if (a.lamp) { // farolete das bicicletas: braçadeira na caixa de direção e carcaça marrom (o "focinho")
       const [lx, ly, lr] = a.lamp;
@@ -5725,7 +5837,7 @@ html.kid #fbBtn { display: none !important; }
       C.fillStyle = 'rgba(255, 255, 255, .18)'; C.beginPath(); C.ellipse(lx - lr * 0.35, ly + lr * 0.42, lr * 0.45, lr * 0.18, 0.2, 0, Math.PI * 2); C.fill();
       C.strokeStyle = '#c3c9cd'; C.lineWidth = lr * 0.22; C.beginPath(); C.ellipse(lx + lr * 0.95, ly, lr * 0.28, lr * 0.78, 0, 0, Math.PI * 2); C.stroke(); // aro do farol
     }
-    chifreRena(a.base, a.len, a.ang, '#c98d52', '#f0c98f');
+    chifreRena(frente);
     // nariz vermelho na ponta do farol: brilho suave pulsando (1 vez por segundo, sem piscar), bola e reflexo
     const k = 0.5 + 0.5 * Math.sin(t * Math.PI * 2), [nx, ny] = a.nose, nr = a.lamp ? 0.04 : 0.045;
     const g = C.createRadialGradient(nx, ny, nr * 0.6, nx, ny, nr * (2.6 + 0.5 * k));
@@ -5735,14 +5847,11 @@ html.kid #fbBtn { display: none !important; }
     C.fillStyle = '#e8222b'; C.beginPath(); C.arc(nx - nr * 0.12, ny + nr * 0.12, nr * 0.8, 0, Math.PI * 2); C.fill();
     C.fillStyle = 'rgba(255, 255, 255, .7)'; C.beginPath(); C.ellipse(nx - nr * 0.3, ny + nr * 0.42, nr * 0.28, nr * 0.17, -0.5, 0, Math.PI * 2); C.fill();
   }
-  // pontos da Motorizada Rudolph no referencial da moto (para o teste de não sobrepor mãos e cabeça): galhada e nariz
+  // pontos da Motorizada Rudolph no referencial da moto, com a meia largura do traço [x, y, r] (teste de folga): o nariz e
+  // os dois chifres amostrados a cada ~1 cm. Não dependem do grau: a galhada é presa na moto
   function natalRudPts() {
-    const a = RUDA[MODEL] || RUDA.monark, pts = [a.nose];
-    for (const [b, len, ang] of [[a.base, a.len, a.ang], [[a.base[0] + 0.03, a.base[1] - 0.012], a.len * 0.94, a.ang - 0.1]]) {
-      const { q } = rudHaste(b, len, ang);
-      for (let i = 0; i <= 10; i++) pts.push(q(i / 10));
-      for (const [t, op, L] of RUD_GALHOS) pts.push(...rudGalho(q(t), ang, op, L, len).slice(1));
-    }
+    const a = RUDA[MODEL] || RUDA.monark, pts = [[a.nose[0], a.nose[1], a.lamp ? 0.04 : 0.045]];
+    for (const c of rudChifres(a)) for (const [[p, q], w] of rudTracos(c)) { const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.01)); for (let i = 0; i <= n; i++) pts.push([p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n, w / 2]); }
     return pts;
   }
   // caramelos: gorro (o da pastelaria), chifres (os da perseguição) ou Rudolph (skin), no quadro da cabeça do drawDog
