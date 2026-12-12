@@ -45,7 +45,9 @@
   var xo = XMLHttpRequest.prototype.open;
   XMLHttpRequest.prototype.open = function (m, u) { if (new URL(u, location.href).origin !== location.origin) throw new Error('natal: rede externa desligada'); return xo.apply(this, arguments); };
   // portão: um código simples (guardado só nesta aba)
-  var H = '91e9ea927f68b94cdd9120a17d704c780941442b69d000cdadc32ab625c58416';
+  // hash FNV-1a simples: crypto.subtle não existe em http://IP-da-rede (contexto não seguro), por isso não é usado
+  var H = '1a5fb273';
+  function fnv(s) { var h = 0x811c9dc5; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); }
   if (sessionStorage.getItem('grau80-natal-lab') === '1') return;
   document.addEventListener('DOMContentLoaded', function () {
     var d = document.createElement('div'); d.id = 'natalGate';
@@ -54,12 +56,9 @@
     document.body.appendChild(d);
     d.querySelector('form').addEventListener('submit', function (e) {
       e.preventDefault();
-      var v = d.querySelector('#natalCode').value.trim().toLowerCase();
-      crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)).then(function (b) {
-        var hx = Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
-        if (hx === H) { sessionStorage.setItem('grau80-natal-lab', '1'); d.remove(); }
-        else d.querySelector('#natalErr').textContent = 'Código errado.';
-      });
+      var v = d.querySelector('#natalCode').value.replace(/\s+/g, '').toLowerCase();
+      if (fnv(v) === H) { try { sessionStorage.setItem('grau80-natal-lab', '1'); } catch (er) {} d.remove(); }
+      else d.querySelector('#natalErr').textContent = 'Código errado.';
     });
   });
 })();
