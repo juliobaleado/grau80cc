@@ -2,6 +2,81 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<script>
+// Natal no Pastel do Agenor · LABORATÓRIO (branch natal, só navegador). Liga só em /natal/ ou com ?natal.
+// Desligado, nada daqui roda: o jogo é o de sempre. Ligado, isola tudo antes do jogo carregar:
+//  · localStorage com prefixo próprio (grau80-natal:…): nenhuma chave do jogo normal é lida nem escrita;
+//  · rede externa cortada (fetch de outra origem, WebSocket, sendBeacon, RTCPeerConnection): sem placar, sala,
+//    chat, voz, feedback ou compra; sem service worker (o jogo não registra nenhum) e sem manifest;
+//  · noindex e um portão com código (só afasta curioso: o código-fonte é público, não é controle de acesso de verdade).
+(function () {
+  var NATAL_OFF = false; // desligamento de emergência: true e o laboratório vira o jogo normal (sem natal)
+  var q = new URLSearchParams(location.search);
+  var app = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  var on = !NATAL_OFF && !app && (/\/natal\/(index\.html)?$/.test(location.pathname) || (q.has('natal') && q.get('natal') !== '0'));
+  window.GRAU_NATAL = on;
+  if (!on) return;
+  document.documentElement.classList.add('natal');
+  var mr = document.createElement('meta'); mr.name = 'robots'; mr.content = 'noindex,nofollow'; document.head.appendChild(mr);
+  var noMf = function () { var mf = document.querySelector('link[rel="manifest"]'); if (mf) mf.remove(); };
+  noMf(); document.addEventListener('DOMContentLoaded', noMf);
+  // armazenamento isolado
+  var real = window.localStorage, P = 'grau80-natal:';
+  var mine = function () { var ks = []; for (var j = 0; j < real.length; j++) { var k = real.key(j); if (k && k.indexOf(P) === 0) ks.push(k.slice(P.length)); } return ks; };
+  var shim = {
+    getItem: function (k) { return real.getItem(P + k); },
+    setItem: function (k, v) { real.setItem(P + k, String(v)); },
+    removeItem: function (k) { real.removeItem(P + k); },
+    clear: function () { mine().forEach(function (k) { real.removeItem(P + k); }); },
+    key: function (i) { var ks = mine(); return i < ks.length ? ks[i] : null; },
+    get length() { return mine().length; }
+  };
+  Object.defineProperty(window, 'localStorage', { value: shim, configurable: true });
+  // rede: só a própria origem (imagens e arquivos do site); o resto falha como "sem internet"
+  var of = window.fetch;
+  window.fetch = function (u, o) {
+    var url; try { url = new URL(typeof u === 'string' ? u : u.url, location.href); } catch (e) { return Promise.reject(e); }
+    if (url.origin !== location.origin) return Promise.reject(new TypeError('natal: rede externa desligada'));
+    return of.call(window, u, o);
+  };
+  window.WebSocket = function () { throw new Error('natal: sem tempo real'); };
+  window.RTCPeerConnection = undefined;
+  if (navigator.sendBeacon) navigator.sendBeacon = function () { return false; };
+  var xo = XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open = function (m, u) { if (new URL(u, location.href).origin !== location.origin) throw new Error('natal: rede externa desligada'); return xo.apply(this, arguments); };
+  // portão: um código simples (guardado só nesta aba)
+  var H = '91e9ea927f68b94cdd9120a17d704c780941442b69d000cdadc32ab625c58416';
+  if (sessionStorage.getItem('grau80-natal-lab') === '1') return;
+  document.addEventListener('DOMContentLoaded', function () {
+    var d = document.createElement('div'); d.id = 'natalGate';
+    d.innerHTML = '<form><b>Laboratório de Natal</b><small>Versão experimental do Grau 80cc, só pra avaliação. Não é o jogo oficial.</small>' +
+      '<input id="natalCode" type="password" autocomplete="off" placeholder="Código do laboratório" aria-label="Código do laboratório"><button type="submit">Entrar</button><i id="natalErr"></i></form>';
+    document.body.appendChild(d);
+    d.querySelector('form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var v = d.querySelector('#natalCode').value.trim().toLowerCase();
+      crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)).then(function (b) {
+        var hx = Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+        if (hx === H) { sessionStorage.setItem('grau80-natal-lab', '1'); d.remove(); }
+        else d.querySelector('#natalErr').textContent = 'Código errado.';
+      });
+    });
+  });
+})();
+</script>
+<style>
+/* laboratório de Natal: some tudo que fala com o servidor ou com dinheiro */
+.natal #lobby, .natal .board, .natal #goMulti, .natal #goFree, .natal #agenorBtn, .natal #navRank, .natal #fbBtn, .natal #iosTip { display: none !important; }
+#natalGate { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: rgba(8, 20, 27, .96); font-family: "Barlow Condensed", "Arial Narrow", sans-serif; }
+#natalGate form { display: grid; gap: 10px; width: min(320px, 86vw); color: #f3efe6; text-align: center; }
+#natalGate b { font-size: 28px; color: #ffd21f; }
+#natalGate small { opacity: .8; font-size: 15px; }
+#natalGate input, #natalGate button { font: inherit; font-size: 18px; padding: 10px; border-radius: 10px; border: 0; }
+#natalGate button { background: #c8102e; color: #fff; font-weight: 700; }
+#natalGate i { color: #ff8a7a; font-style: normal; min-height: 1em; }
+#natalBadge { position: fixed; left: 50%; top: 4px; transform: translateX(-50%); z-index: 50; pointer-events: none; font: 700 12px "Barlow Condensed", "Arial Narrow", sans-serif; letter-spacing: .06em; color: #fff; background: rgba(200, 16, 46, .85); padding: 2px 10px; border-radius: 999px; }
+.natalEnd { display: block; margin: 6px 0 2px; color: #ffd21f; font-weight: 600; }
+</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#0b1a22">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1840,6 +1915,7 @@ html.kid #fbBtn { display: none !important; }
   try { LANG = localStorage.getItem('grau80-lang') || ''; } catch (e) {}
   if (!LANGS[LANG]) { const n = (navigator.language || 'pt').toLowerCase(); LANG = n.startsWith('pt') ? 'pt' : n.startsWith('es') ? 'es' : 'en'; }
   const T = pt => (LANG === 'pt' ? pt : (I18N[pt] || [])[LANG === 'en' ? 0 : 1] || pt);
+  const NATAL = !!window.GRAU_NATAL; // laboratório de Natal (ver o script do <head>): o Motoca vira o Modo Papai Noel
   const BEST_KEY = { motoca: 'grau80-best', livre: 'grau80-best-livre' };
   let cheat = false; // modo teste: digita "agenor" ou toca 5x no título da tela inicial
   let gameMode = 'motoca'; // 'motoca', 'livre' ou 'multi' (sala: livre com desafios, cada um no seu celular)
@@ -1863,7 +1939,7 @@ html.kid #fbBtn { display: none !important; }
   const CHAL = () => gameMode === 'motoca' || gameMode === 'multi'; // tem desafios
   const FREE = () => gameMode === 'livre' || gameMode === 'multi';  // encostou a frente, zera e sobe de novo
   const modeLabel = () => gameMode === 'multi' ? T('Grau · sala') + ' ' + room.code
-    : T(gameMode === 'livre' ? 'Grau · livre' : 'Grau · motoca') + (cheat ? T(' · teste') : '');
+    : (NATAL && gameMode === 'motoca' ? 'Modo Papai Noel' : T(gameMode === 'livre' ? 'Grau · livre' : 'Grau · motoca')) + (cheat ? T(' · teste') : '');
   const bests = { motoca: 0, livre: 0 };
   for (const m in BEST_KEY) { try { bests[m] = parseFloat(localStorage.getItem(BEST_KEY[m])) || 0; } catch (e) {} }
   // estatísticas do jogador, só no aparelho (contam a partir desta versão; nada é inventado pra trás):
@@ -2164,7 +2240,7 @@ html.kid #fbBtn { display: none !important; }
     const last = s.last;
     s = fresh(); s.last = last; paused = false;
     ui.pause.hidden = true; ui.end.hidden = true; ui.start.hidden = false;
-    loadBoard(); renderPB(); renderAchModal();
+    loadBoard(); renderPB(); renderAchModal(); if (NATAL) natalLobby();
     keys.clear(); ptrs.clear(); mouseBtns = 0; syncInput();
     $('goStart').focus();
     mpHud();
@@ -2543,6 +2619,25 @@ html.kid #fbBtn { display: none !important; }
     { id: 'w_rei', cat: 'competicao', name: 'Dono da Coroa', why: 'Ficar em 1º lugar no placar mundial' },
     { id: 'w_apoio', cat: 'comunidade', name: 'Eu Acredito no Projeto', why: 'Apoiar o projeto com um pastel na Google Play' }
   ];
+  // Natal no Pastel do Agenor (só no laboratório): nomes e ordem do briefing, sem mexer no texto.
+  // A Primeira Entrega vale na primeira entrega de verdade (100 m numa volta); as outras somam o grau do Modo Papai Noel.
+  // Metas a calibrar com o responsável. Ficam no grau80-ach do armazenamento isolado (grau80-natal:…), nunca no do jogo.
+  const NATAL_ACHS = [
+    ['n26_entrega', 100, 'Primeira Entrega', 'Fazer a primeira entrega de presentes (100 m de grau numa volta do Modo Papai Noel)', 'Saco do Papai Noel'],
+    ['n26_grau', 250, 'Papai no Grau', 'Somar 250 m de grau no Modo Papai Noel', ''],
+    ['n26_ceia', 500, 'Só vim pela ceia', 'Somar 500 m de grau no Modo Papai Noel', 'Barriga do Papai Noel'],
+    ['n26_treno', 1000, 'Trenó de Uma Roda', 'Somar 1.000 m de grau no Modo Papai Noel', 'Motorizada Rudolph (em breve)'],
+    ['n26_quebrada', 1500, 'Noel da Quebrada', 'Somar 1.500 m de grau no Modo Papai Noel', ''],
+    ['n26_norte', 2500, 'Novo norte é o sul', 'Somar 2.500 m de grau no Modo Papai Noel', 'Óculos escuros, gorro e barba branca'],
+    ['n26_houve', 4000, 'Ho Ho Houve Grau', 'Somar 4.000 m de grau no Modo Papai Noel', 'Caramelo Rudolph (em breve)'],
+    ['n26_verde', 6000, 'É por que eu sou verde, não é?', 'Somar 6.000 m de grau no Modo Papai Noel', 'Fantasia completa do Nóia do Natal (em breve)']
+  ];
+  const NPROG = { acum: 0, melhor: 0, voltas: 0, entregas: 0 };
+  if (NATAL) {
+    try { Object.assign(NPROG, JSON.parse(localStorage.getItem('grau80-natal-26') || '{}')); } catch (e) {}
+    for (const [id, m, name, why, reward] of NATAL_ACHS)
+      WACHS.push({ id, cat: 'natal', name, why, reward, prog: id === 'n26_entrega' ? () => [Math.floor(NPROG.melhor), m] : () => [Math.floor(NPROG.acum), m] });
+  }
   // categoria das conquistas antigas (as que liberam bike e item continuam iguais)
   const ACH_CAT = { grau30: 'evolucao', grau2000: 'evolucao', grau3000: 'evolucao', grau5000: 'evolucao', grau100: 'habilidade', grau200: 'habilidade', grau300: 'habilidade', grau500: 'habilidade', grau700: 'habilidade' };
   let unlocked = {}, achDates = {};
@@ -2667,7 +2762,7 @@ html.kid #fbBtn { display: none !important; }
     $('hudMode').textContent = modeLabel();
     wakeAudio();
     const last = s.last; // "Última" continua mostrando a empinada da rodada anterior
-    s = fresh(); s.last = last; s.prevBest = best; if (rideShot) rideShot.ok = false; // foto de recorde é sempre desta volta // recorde antes desta volta (pra celebração e comparação)
+    s = fresh(); s.last = last; s.prevBest = best; if (NATAL) natalBegin(); if (rideShot) rideShot.ok = false; // foto de recorde é sempre desta volta // recorde antes desta volta (pra celebração e comparação)
     askTicket();
     s.mode = 'ride';
     paused = false;
@@ -2682,6 +2777,7 @@ html.kid #fbBtn { display: none !important; }
     if (TUT.on) { s.active = false; s.wDist = 0; return null; } // demonstração: nada vira recorde, placar ou conquista
     s.active = false; s.wDist = 0;
     if (d < 1) return null;
+    if (NATAL && gameMode === 'motoca' && !cheat) natalAdd(d);
     s.count++; s.last = d;
     if (d > s.runBest) { s.runBest = d; s.runTime = s.wTime; }
     if (gameMode === 'multi') return mpRecord(d); // na sala o placar é só da sala
@@ -2797,7 +2893,7 @@ html.kid #fbBtn { display: none !important; }
   let runTok = null, rpcOff = false;
   function askTicket() {
     runTok = null;
-    if (gameMode !== 'motoca' || cheat || KID || rpcOff) return;
+    if (gameMode !== 'motoca' || cheat || KID || rpcOff || NATAL) return;
     runTok = fetch(RPC + 'grau_iniciar', { method: 'POST', headers: SBH, body: '{}' })
       .then(r => { if (r.status === 404) rpcOff = true; return r.ok ? r.json() : null; })
       .then(t => (typeof t === 'string' && /^[0-9a-f-]{36}$/.test(t) ? t : null))
@@ -2822,6 +2918,7 @@ html.kid #fbBtn { display: none !important; }
     partida_usada: 'Esse grau já foi enviado.'
   };
   async function loadBoard() {
+    if (NATAL) return; // laboratório de Natal: sem placar mundial
     try {
       const r = await fetch(SB.url + '?select=nome,metros&order=metros.desc&limit=80', { headers: { apikey: SB.key } });
       if (!r.ok) throw new Error(r.status);
@@ -3039,7 +3136,8 @@ html.kid #fbBtn { display: none !important; }
     ui.endBest.textContent = best.toFixed(1) + ' m';
     ui.endTop.textContent = Math.round(s.top * 3.6) + ' km/h';
     // placar global: só no Motoca, nunca no modo teste, e só se entrou no top 10
-    const canSend = gameMode === 'motoca' && !cheat && !KID && s.runBest >= 3 && boardQualifies(s.runBest);
+    const canSend = gameMode === 'motoca' && !cheat && !KID && !NATAL && s.runBest >= 3 && boardQualifies(s.runBest);
+    if (NATAL) natalEnd();
     $('gSend').hidden = !canSend;
     $('gBtn').disabled = false; $('gName').disabled = false; $('gMsg').textContent = '';
     setTimeout(() => { if (s.mode === 'over' || s.mode === 'dog') { ui.end.hidden = false; $('goAgain').focus(); } }, 900);
@@ -3258,6 +3356,7 @@ html.kid #fbBtn { display: none !important; }
     stepPack(h);
     stepLaw(h);
     stepKite(h);
+    if (NATAL) stepNatal(h);
 
     // o gato do balcão se assusta quando o caramelo dispara latindo
     const c = s.cat;
@@ -3598,6 +3697,7 @@ html.kid #fbBtn { display: none !important; }
         for (const [wx, wy] of b.wins) C.fillRect(bx + wx * skyS, groundY - wy * skyS, Math.max(2, skyS * 0.35), Math.max(2, skyS * 0.45));
       }
     }
+    if (NATAL) natalSky(skyS, off, groundY);
 
     // calçada
     C.fillStyle = '#1a2a31'; C.fillRect(0, groundY - 0.25 * S, W, 0.25 * S);
@@ -3622,7 +3722,9 @@ html.kid #fbBtn { display: none !important; }
       glow.addColorStop(0, 'rgba(255, 200, 120, .9)'); glow.addColorStop(0.15, 'rgba(255, 181, 71, .35)'); glow.addColorStop(1, 'rgba(255, 181, 71, 0)');
       C.fillStyle = glow; C.fillRect(lx - 1.1 * S, ly - 1.1 * S, 2.2 * S, 2.2 * S);
       C.restore();
+      if (NATAL) natalPole(x, top, groundY, S, px / POLE);
     }
+    if (NATAL) natalWalk(sx, groundY, S);
 
     // asfalto
     C.fillStyle = '#24272b'; C.fillRect(0, groundY, W, H - groundY);
@@ -3653,6 +3755,7 @@ html.kid #fbBtn { display: none !important; }
     // na sala a pastelaria aparece de novo a cada volta
     const lk = lapK(), sxG = lk ? wx => sx(wx + lk * LAP) : sx;
     drawGarageBack(sxG, sy, yC, groundY, S, performance.now() / 1000);
+    if (NATAL) natalScene(sxG, sx, sy, groundY, S, performance.now() / 1000);
     drawDog(sx, sy, S, performance.now() / 1000);
     for (const d of s.pack.dogs) drawDog(sx, sy, S, performance.now() / 1000, d);
     drawRunCat(sx, sy, S, performance.now() / 1000);
@@ -3696,9 +3799,11 @@ html.kid #fbBtn { display: none !important; }
     }
     // os parceiros da sala, cada um numa faixa um pouco mais pra baixo (mais perto da câmera)
     drawRemotes(sx, S, yC);
+    if (NATAL) natalGifts(sx, sy, S);
     drawGarageFront(sxG, sy, S);
     drawKite(sx, sy, S, performance.now() / 1000);
     drawFuga(sx, sy, S, performance.now() / 1000);
+    if (NATAL) natalSnow(performance.now() / 1000);
     // em cima da cabeça do motoca (s.head vem do drawBike, no quadro da bike: eixo traseiro, x pra frente, y pra cima)
     const [hx, hy] = s.head || [0.3, 1.3], ca = Math.cos(s.th), sa = Math.sin(s.th);
     const ax = BX + (hx * ca - hy * sa) * S, ay = yC - R * S - (hx * sa + hy * ca) * S - 0.42 * S;
@@ -3764,7 +3869,7 @@ html.kid #fbBtn { display: none !important; }
     drawCat(sx(-0.95), fy(1.09), S, t);
 
     // faixa "Pastel Solidário" pendurada no toldo, com o QR do Pix
-    if (pixImg.complete && pixImg.naturalWidth && !KID) {
+    if (pixImg.complete && pixImg.naturalWidth && !KID && !NATAL) {
       const ba = sx(-2.5), bw = 1.05 * S, bTop = fy(2.12), bh = 1.06 * S;
       C.strokeStyle = '#2b2e33'; C.lineWidth = 1.5; C.beginPath();
       C.moveTo(ba + 0.12 * S, fy(2.4)); C.lineTo(ba + 0.12 * S, bTop); C.moveTo(ba + bw - 0.12 * S, fy(2.4)); C.lineTo(ba + bw - 0.12 * S, bTop); C.stroke();
@@ -4377,6 +4482,7 @@ html.kid #fbBtn { display: none !important; }
   // mochila térmica no desenho dos modelos: corpo com contorno, tampa, dois frisos claros e o nome no meio
   // (coordenadas da mochila: x −0,4…−0,1, y 0,1…0,6; o modelo é 64×105 a partir de x=23, y=10)
   function drawBag() {
+    if (NATAL && (BAG.saco || (s.mode === 'ride' || s.mode === 'over'))) return natalSack(); // o Agenor entrega o saco pra volta
     const B = BAG, X = mx => -0.4 + (mx - 23) / 64 * 0.3, Y = my => 0.6 - (my - 10) / 105 * 0.5, OL = '#242424';
     C.fillStyle = B.c; rrect(-0.4, 0.1, 0.3, 0.5, 0.05); C.fill();
     C.fillStyle = B.lid || B.c; rrect(-0.4, Y(35), 0.3, 0.6 - Y(35), 0.033); C.fill();
@@ -4531,6 +4637,12 @@ html.kid #fbBtn { display: none !important; }
       // presente do teste fechado: o caramelo pilotando um patinete motorizado na cor da bike escolhida
       patinete: { name: 'Caramelo de patinete', c: '#ffb547', lock: 'teste' } } }
   };
+  // cosméticos de Natal (só no laboratório): entram nas linhas que já existem, travados pelas conquistas natalinas
+  if (NATAL) {
+    LOOKS.bag.opts.saco = { name: 'Saco do Papai Noel', c: '#b3121f', ink: '#ffffff', text: '', saco: true, lock: 'n26_entrega' };
+    LOOKS.jersey.opts.noel = { name: 'Barriga do Papai Noel', base: '#c8102e', trim: '#f4f2ec', belly: true, lock: 'n26_ceia' };
+    LOOKS.cabeca.opts.noel = { name: 'Óculos escuros, gorro e barba branca', c: '#c8102e', lock: 'n26_norte' };
+  }
   // pastéis comprados no app (a Google Play guarda; aqui fica uma cópia pra abrir rápido)
   const owned = new Set();
   // só o app confia na lista guardada (e ela é conferida com a Google Play ao abrir); no site não existe compra,
@@ -4606,7 +4718,7 @@ html.kid #fbBtn { display: none !important; }
           if (!NATIVE) { b.classList.add('locked'); b.setAttribute('aria-disabled', 'true'); b.dataset.req = b.title; }
           else { b.addEventListener('click', e => { e.stopImmediatePropagation(); openPix(); }, true); }
         } else if (locked && o.lock === 'teste') { b.classList.add('locked'); b.setAttribute('aria-disabled', 'true'); b.title = b.dataset.req = T('Presente pra quem joga o teste fechado do app');
-        } else if (locked) { const ach = ACHS.find(a => a.id === lockMain(o)); b.classList.add('locked'); b.setAttribute('aria-disabled', 'true'); b.title = b.dataset.req = T('Libera com a conquista') + ' ' + ach.name + ' (' + ach.why + ')'; b.dataset.ach = '1'; }
+        } else if (locked) { const ach = ACHS.find(a => a.id === lockMain(o)) || WACHS.find(a => a.id === lockMain(o)); b.classList.add('locked'); b.setAttribute('aria-disabled', 'true'); b.title = b.dataset.req = T('Libera com a conquista') + ' ' + ach.name + ' (' + ach.why + ')'; b.dataset.ach = '1'; }
         b.setAttribute('aria-pressed', String(pick[k] === id));
         if (typeof o.lock === 'string' && (o.lock.startsWith('doa_') || o.lock === 'teste')) b.classList.add('special');
         b.addEventListener('click', () => {
@@ -5061,6 +5173,7 @@ html.kid #fbBtn { display: none !important; }
     line([[0.555 + fx, -0.075 + fy], [0.6 + fx, -0.11 + fy]], 0.012, '#f3efe6');
 
     C.save(); C.translate(hip[0], hip[1]); C.rotate(ta);
+    if (NATAL && s.nt && s.nt.thr > 0) natalArm(s.nt.thr);
     // mochila térmica de entrega
     drawBag();
     // camisa de time listrada
@@ -5072,6 +5185,7 @@ html.kid #fbBtn { display: none !important; }
     }
     C.fillStyle = JERSEY.trim; C.fillRect(-0.1, 0.47, 0.2, 0.04);
     C.restore();
+    if (JERSEY.belly) natalBelly(); // ainda no quadro do tronco
     line([[-0.1, 0.47], [0.03, 0.45], [0.0, 0.14]], 0.03, '#1b1d20'); // alça da mochila
     C.restore();
 
@@ -5085,6 +5199,7 @@ html.kid #fbBtn { display: none !important; }
     C.fillStyle = SKIN; C.beginPath(); C.arc(0, 0, 0.115, 0, Math.PI * 2); C.fill();
     C.fillStyle = '#16181b'; C.beginPath(); C.arc(0.075, -0.03, 0.012, 0, Math.PI * 2); C.fill();
     if (HAT === 'bone') { drawBone(); C.restore(); C.restore(); return; }
+    if (HAT === 'noel') { natalHead(); C.restore(); C.restore(); return; }
     // capacete aberto branco estilo trilha: casco desce até a mandíbula, forro preto na abertura, aba na testa
     C.strokeStyle = '#26282c'; C.lineWidth = 0.035;
     C.beginPath(); C.moveTo(0.03, -0.14); C.quadraticCurveTo(0.045, -0.02, 0.125, 0.03); C.stroke();
@@ -5138,6 +5253,318 @@ html.kid #fbBtn { display: none !important; }
     C.fillStyle = Hc.lensHi || '#5a6470'; C.globalAlpha = 0.85;
     C.beginPath(); C.moveTo(0.06, -0.016); C.quadraticCurveTo(0.075, -0.05, 0.11, -0.052); C.lineTo(0.1, -0.04); C.quadraticCurveTo(0.08, -0.036, 0.072, -0.012); C.closePath(); C.fill();
     C.globalAlpha = 1;
+  }
+  // ---------- Natal no Pastel do Agenor (laboratório, só com NATAL) ----------
+  // Tudo aqui é desenho ou contagem: nada mexe em s.th, s.om, s.v, s.x, controles, colisões ou desafios.
+  // Sem Math.random: posições e cores vêm de um hash do índice, então a física sorteia exatamente a mesma sequência.
+  const nh = i => { let x = Math.imul((i | 0) ^ 0x9e3779b9, 0x85ebca6b); x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); x ^= x >>> 16; return (x >>> 0) / 4294967296; };
+  const NLIGHT = ['#ff3b3b', '#3bdc6a', '#ffd23f', '#7fd3ff', '#ff9a3c'];
+  const NSKIN = ['#8d5524', '#c68642', '#e0ac69', '#5a3a22', '#f1c27d'];
+  const NSHIRT = ['#1d47b8', '#ffd400', '#1a8f3a', '#f06aa8', '#ff7a12', '#f2f2ee'];
+  const nfmt = v => Math.floor(v).toLocaleString('pt-BR');
+  const natalSave = () => { try { localStorage.setItem('grau80-natal-26', JSON.stringify(NPROG)); } catch (e) {} };
+  const natalNext = () => NATAL_ACHS.find(a => a[0] !== 'n26_entrega' && !unlocked[a[0]]);
+  function natalBegin() {
+    s.nt = { next: 100, groups: [], gifts: [], thr: 0, seq: 0, ent: 0, ck: cheat }; // volta que começou no modo teste nunca soma
+    if (!TUT.on) flash('O Agenor te entregou o saco de presentes!');
+  }
+  // fim de cada grau no Modo Papai Noel: soma na progressão (graus de menos de 3 m não contam, como no placar)
+  function natalAdd(d) {
+    if (TUT.on || d < 3 || (s.nt && s.nt.ck)) return;
+    NPROG.acum += d; NPROG.voltas++; NPROG.melhor = Math.max(NPROG.melhor, d); natalSave();
+    natalCheck(NPROG.acum);
+  }
+  function natalCheck(total) {
+    if (cheat || TUT.on) return;
+    for (const [id, m] of NATAL_ACHS) if (id !== 'n26_entrega' && total >= m && !unlocked[id]) { unlockW(id); renderGarage(); }
+  }
+  function stepNatal(h) {
+    const n = s.nt; if (!n) return;
+    if (n.thr > 0) n.thr = Math.max(0, n.thr - h);
+    for (const g of n.groups) { g.t += h; if (g.joy > 0) g.joy = Math.max(0, g.joy - h); }
+    for (const p of n.gifts) {
+      if (p.land) continue;
+      if (p.t < 0) { p.t += h; if (p.t >= 0) { p.x = s.x - 0.15; p.y = 1.45; } continue; }
+      p.t += h; p.vy -= 9.8 * h; p.x += p.vx * h; p.y += p.vy * h; p.rot += p.spin * h;
+      if (p.y <= p.fy && p.vy < 0) { p.y = p.fy; p.land = true; const g = n.groups.find(q => q.seq === p.g); if (g) g.joy = 2.6; }
+    }
+    n.groups = n.groups.filter(g => g.x > s.x - 40);
+    n.gifts = n.gifts.filter(p => p.t < 0 || p.x > s.x - 40);
+    if (s.mode !== 'ride' || !s.active || TUT.on) return;
+    if (!cheat && !n.ck) natalCheck(NPROG.acum + s.wDist);
+    const m = n.next;
+    // o grupo já está na calçada antes do marco, pra aparecer na tela antes da moto chegar
+    // lugar pensado pra velocidade de agora: o presente voa pra frente e cai no grupo um pouco à frente da moto,
+    // aí a moto passa pelo grupo comemorando (a 40 km/h a tela mostra só uns 12 m de rua)
+    if (s.wDist >= m - 14 && !n.groups.some(g => g.m === m)) n.groups.push({ m, x: s.wStart + m + Math.min(14, Math.max(3, s.v * 0.75 + 2)), seq: n.seq++, t: 0, joy: 0 });
+    if (s.wDist >= m) { natalDeliver(n, m); n.next = m < 500 ? 500 : m + 500; } // um marco por vez: não dispara duas vezes
+  }
+  function natalDeliver(n, m) {
+    const g = n.groups.find(q => q.m === m); if (!g) return;
+    n.thr = 0.8; n.ent++;
+    if (!cheat && !n.ck) { NPROG.entregas++; NPROG.melhor = Math.max(NPROG.melhor, s.wDist); natalSave(); unlockW('n26_entrega'); renderGarage(); }
+    const k = 5;
+    for (let i = 0; i < k; i++) {
+      const r = nh(g.seq * 31 + i), r2 = nh(g.seq * 57 + i);
+      const tx = g.x + (r - 0.5) * 1.6, fy = 0.42 + r2 * 0.12, vy = 2.0 + r2 * 0.6;
+      // tempo de voo até a calçada e velocidade pra cair no grupo, contando que a moto continua andando
+      const t1 = (vy + Math.sqrt(vy * vy + 2 * 9.8 * (1.45 - fy))) / 9.8, delay = 0.12 + i * 0.05;
+      const x0 = s.x - 0.15 + s.v * delay;
+      n.gifts.push({ t: -delay, x: x0, y: 1.45, vx: (tx - x0) / t1, vy, fy, land: false, rot: r * 6, spin: (r2 - 0.5) * 9, g: g.seq,
+        col: NLIGHT[(g.seq + i) % NLIGHT.length], rib: i % 2 ? '#f4f2ec' : '#ffd21f', sz: 0.16 + r * 0.08 });
+    }
+    if (n.gifts.length > 16) n.gifts.splice(0, n.gifts.length - 16);
+  }
+  // braço de trás: vai até o saco, pega o presente e arremessa (quadro do tronco: -x costas, y ao longo da coluna)
+  function natalArm(thr) {
+    const p = 1 - thr / 0.8, sh = [0, 0.48];
+    const lerp = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+    const hand = p < 0.45 ? lerp([0.06, 0.22], [-0.34, 0.36], p / 0.45) : lerp([-0.34, 0.36], [0.2, 0.92], Math.min(1, (p - 0.45) / 0.4));
+    const el = [(sh[0] + hand[0]) / 2 - 0.06, (sh[1] + hand[1]) / 2 - 0.04];
+    line([sh, el], 0.09, JERSEY.base); line([el, hand], 0.06, SKIN);
+    if (p > 0.25 && p < 0.8) { C.fillStyle = '#3bdc6a'; C.fillRect(hand[0] - 0.05, hand[1] - 0.02, 0.1, 0.09); C.fillStyle = '#ffd21f'; C.fillRect(hand[0] - 0.008, hand[1] - 0.02, 0.016, 0.09); }
+    C.fillStyle = SKIN; C.beginPath(); C.arc(hand[0], hand[1], 0.032, 0, Math.PI * 2); C.fill();
+  }
+  // saco de presentes nas costas (mesmo lugar da mochila)
+  function natalSack() {
+    C.fillStyle = '#b3121f'; C.strokeStyle = '#5e0a10'; C.lineWidth = 0.01;
+    C.beginPath(); C.moveTo(-0.2, 0.52); C.quadraticCurveTo(-0.5, 0.5, -0.46, 0.26); C.quadraticCurveTo(-0.44, 0.06, -0.26, 0.07);
+    C.quadraticCurveTo(-0.08, 0.08, -0.1, 0.3); C.quadraticCurveTo(-0.11, 0.48, -0.2, 0.52); C.closePath(); C.fill(); C.stroke();
+    C.fillStyle = 'rgba(255, 255, 255, .16)'; C.beginPath(); C.ellipse(-0.36, 0.3, 0.05, 0.12, 0.2, 0, Math.PI * 2); C.fill();
+    // presentes aparecendo na boca do saco e a amarração dourada
+    C.fillStyle = '#3bdc6a'; C.fillRect(-0.3, 0.5, 0.1, 0.09); C.fillStyle = '#7fd3ff'; C.fillRect(-0.21, 0.52, 0.08, 0.1);
+    C.fillStyle = '#ffd21f'; C.fillRect(-0.258, 0.5, 0.016, 0.09); C.fillRect(-0.18, 0.52, 0.014, 0.1);
+    line([[-0.33, 0.5], [-0.14, 0.49]], 0.022, '#ffd21f');
+  }
+  // barriga do Papai Noel: só desenho, por cima da camisa (não muda peso nem centro de gravidade)
+  function natalBelly() {
+    C.fillStyle = JERSEY.base; C.strokeStyle = '#7a0a14'; C.lineWidth = 0.008;
+    C.beginPath(); C.ellipse(0.06, 0.21, 0.13, 0.17, 0, 0, Math.PI * 2); C.fill(); C.stroke();
+    C.fillStyle = '#16181b'; C.fillRect(-0.1, 0.12, 0.29, 0.045);
+    C.fillStyle = '#ffd21f'; C.fillRect(0.12, 0.112, 0.05, 0.06); C.fillStyle = '#16181b'; C.fillRect(0.134, 0.127, 0.022, 0.03);
+    C.fillStyle = '#f4f2ec'; C.beginPath(); C.ellipse(0.04, 0.0, 0.15, 0.035, 0, 0, Math.PI * 2); C.fill();
+  }
+  // gorro, barba branca e óculos escuros (quadro da cabeça: +x pra frente, y pra cima)
+  function natalHead() {
+    C.fillStyle = '#f4f2ec';
+    C.beginPath(); C.moveTo(-0.03, 0.0); C.quadraticCurveTo(-0.05, -0.2, 0.06, -0.22); C.quadraticCurveTo(0.17, -0.2, 0.135, -0.02); C.closePath(); C.fill();
+    C.beginPath(); C.ellipse(0.095, -0.035, 0.05, 0.02, -0.1, 0, Math.PI * 2); C.fill(); // bigode
+    // gorro: copa vermelha caída pra trás, barra branca e pompom
+    C.fillStyle = '#c8102e';
+    C.beginPath(); C.moveTo(-0.12, 0.06); C.quadraticCurveTo(-0.08, 0.2, 0.04, 0.19); C.quadraticCurveTo(-0.12, 0.3, -0.28, 0.16);
+    C.quadraticCurveTo(-0.2, 0.18, -0.12, 0.06); C.fill();
+    C.beginPath(); C.moveTo(-0.13, 0.05); C.quadraticCurveTo(0, 0.24, 0.13, 0.06); C.closePath(); C.fill();
+    C.fillStyle = '#f4f2ec'; rrect(-0.14, 0.03, 0.28, 0.06, 0.03); C.fill();
+    C.beginPath(); C.arc(-0.28, 0.15, 0.04, 0, Math.PI * 2); C.fill();
+    // óculos escuros clássicos, sem marca
+    line([[0.03, 0.01], [-0.06, 0.02]], 0.014, '#16181b');
+    C.fillStyle = '#16181b'; C.beginPath(); C.moveTo(0.04, 0.03); C.lineTo(0.135, 0.03); C.lineTo(0.125, -0.03); C.lineTo(0.055, -0.03); C.closePath(); C.fill();
+    C.fillStyle = 'rgba(127, 211, 255, .35)'; C.fillRect(0.06, 0.012, 0.03, 0.01);
+  }
+  // prédios ao fundo: telhado com neve, cordão de luz em alguns e luz colorida em algumas janelas (uns mais enfeitados que outros)
+  function natalSky(skyS, off, groundY) {
+    const t = performance.now() / 1000;
+    for (let rep = -1; rep < 3; rep++) {
+      skyline.forEach((b, bi) => {
+        const bx = W * 0.5 + (b.x + rep * SKY_PERIOD - off - 40) * skyS;
+        if (bx > W || bx + b.w * skyS < 0) return;
+        const top = groundY - b.h * skyS;
+        C.fillStyle = 'rgba(236, 244, 250, .8)'; C.fillRect(bx, top - 1, b.w * skyS + 1, Math.max(2, skyS * 0.3));
+        const deco = nh(bi * 7 + 3);
+        if (deco < 0.65) {
+          const nL = Math.max(3, Math.floor(b.w / 1.1));
+          for (let i = 0; i <= nL; i++) {
+            const k = (i + bi) % NLIGHT.length, on = Math.sin(t * 2.2 + i * 1.7 + bi) > -0.3;
+            C.fillStyle = NLIGHT[k]; C.globalAlpha = on ? 0.95 : 0.25;
+            C.beginPath(); C.arc(bx + (i / nL) * b.w * skyS, top + Math.max(3, skyS * 0.45) + Math.sin(i * 1.3) * 1.5, Math.max(1.5, skyS * 0.14), 0, Math.PI * 2); C.fill();
+          }
+          C.globalAlpha = 1;
+        }
+        if (deco < 0.3) for (const [wx, wy] of b.wins) {
+          if (nh(bi * 131 + wx * 17 + wy) > 0.35) continue;
+          C.fillStyle = NLIGHT[(bi + wx) % NLIGHT.length]; C.globalAlpha = 0.5;
+          C.fillRect(bx + wx * skyS, groundY - wy * skyS, Math.max(2, skyS * 0.35), Math.max(2, skyS * 0.45));
+          C.globalAlpha = 1;
+        }
+      });
+    }
+  }
+  // poste com pisca-pisca enrolado (um sim, outro com mais luz) e uma estrelinha no braço
+  function natalPole(x, top, groundY, S, idx) {
+    const t = performance.now() / 1000, n = nh(idx * 11) < 0.5 ? 9 : 14, y0 = groundY - 0.3 * S;
+    for (let k = 0; k < n; k++) {
+      const y = y0 - (k / n) * (y0 - top - 0.2 * S), dx = (k % 2 ? 1 : -1) * Math.max(2, S * 0.07);
+      C.fillStyle = NLIGHT[(k + idx) % NLIGHT.length]; C.globalAlpha = Math.sin(t * 3 + k * 0.9 + idx) > -0.2 ? 0.95 : 0.3;
+      C.beginPath(); C.arc(x + dx, y, Math.max(1.6, S * 0.035), 0, Math.PI * 2); C.fill();
+    }
+    C.globalAlpha = 1;
+    C.fillStyle = '#ffd23f'; star(x + 0.45 * S, top - 0.05 * S, Math.max(3, S * 0.09));
+  }
+  function star(cx, cy, r) {
+    C.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; C.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
+    C.closePath(); C.fill();
+  }
+  // calçada: arvorezinha com presentes entre alguns postes (sem colisão)
+  function natalWalk(sx, groundY, S) {
+    const first = Math.floor((s.x - 30) / 16) * 16;
+    for (let px = first; px < s.x + 40; px += 16) {
+      const i = px / 16; if (px < 2 || nh(i * 5 + 1) > 0.55) continue;
+      const x = sx(px + 11); if (x < -60 || x > W + 60) continue;
+      natalTree(x, groundY - 0.06 * S, S * 0.55, i);
+    }
+  }
+  function natalTree(x, base, S, seed) {
+    const t = performance.now() / 1000;
+    C.fillStyle = '#5a3a20'; C.fillRect(x - 0.05 * S, base - 0.25 * S, 0.1 * S, 0.25 * S);
+    C.fillStyle = '#1e6b3a';
+    for (let k = 0; k < 3; k++) { const w = (0.62 - k * 0.15) * S, y = base - (0.2 + k * 0.42) * S; C.beginPath(); C.moveTo(x - w, y); C.lineTo(x + w, y); C.lineTo(x, y - 0.62 * S); C.closePath(); C.fill(); }
+    for (let k = 0; k < 9; k++) {
+      const yy = base - (0.3 + (k / 9) * 1.2) * S, ww = (0.5 - (k / 9) * 0.4) * S * (k % 2 ? 1 : -1) * 0.8;
+      C.fillStyle = NLIGHT[(k + seed) % NLIGHT.length]; C.globalAlpha = Math.sin(t * 2.5 + k + seed) > -0.3 ? 1 : 0.35;
+      C.beginPath(); C.arc(x + ww, yy, Math.max(1.5, S * 0.05), 0, Math.PI * 2); C.fill();
+    }
+    C.globalAlpha = 1; C.fillStyle = '#ffd23f'; star(x, base - 1.5 * S, Math.max(3, S * 0.12));
+    C.fillStyle = '#c8102e'; C.fillRect(x + 0.25 * S, base - 0.22 * S, 0.24 * S, 0.22 * S);
+    C.fillStyle = '#1d47b8'; C.fillRect(x - 0.5 * S, base - 0.18 * S, 0.22 * S, 0.18 * S);
+    C.fillStyle = '#ffd21f'; C.fillRect(x + 0.35 * S, base - 0.22 * S, 0.04 * S, 0.22 * S); C.fillRect(x - 0.41 * S, base - 0.18 * S, 0.04 * S, 0.18 * S);
+  }
+  // pastelaria enfeitada pelo próprio Agenor + Agenor de Papai Noel na porta + grupos das entregas na calçada
+  function natalScene(sxG, sx, sy, groundY, S, t) {
+    if (sxG(0.8) + 0.4 * S >= 0) {
+      const fy = h => groundY - h * S;
+      // cordão de luz no alto da parede e cascata pendurada no toldo
+      for (let wx = -8.8, i = 0; wx < 0.7; wx += 0.32, i++) {
+        const x = sxG(wx); if (x < -10 || x > W + 10) continue;
+        C.fillStyle = NLIGHT[i % NLIGHT.length]; C.globalAlpha = Math.sin(t * 2.6 + i * 1.1) > -0.25 ? 1 : 0.3;
+        C.beginPath(); C.arc(x, fy(3.28) + Math.sin(i * 1.9) * 0.03 * S, Math.max(2, 0.045 * S), 0, Math.PI * 2); C.fill();
+      }
+      for (let wx = -4.45, i = 0; wx < -0.5; wx += 0.18, i++) {
+        const x = sxG(wx), len = (0.18 + nh(i * 3) * 0.3) * S;
+        C.globalAlpha = 0.85; C.strokeStyle = 'rgba(220, 240, 255, .55)'; C.lineWidth = 1;
+        C.beginPath(); C.moveTo(x, fy(2.3)); C.lineTo(x, fy(2.3) + len); C.stroke();
+        C.fillStyle = (Math.floor(t * 3) + i) % 4 ? '#f5f0d8' : '#ffffff';
+        C.beginPath(); C.arc(x, fy(2.3) + len, Math.max(1.5, 0.03 * S), 0, Math.PI * 2); C.fill();
+      }
+      C.globalAlpha = 1;
+      // guirlanda na parede
+      const gx = sxG(-6.3), gy = fy(2.0);
+      C.strokeStyle = '#1e6b3a'; C.lineWidth = Math.max(4, 0.12 * S); C.beginPath(); C.arc(gx, gy, 0.32 * S, 0, Math.PI * 2); C.stroke();
+      for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; C.fillStyle = k % 2 ? '#c8102e' : '#ffd23f'; C.beginPath(); C.arc(gx + Math.cos(a) * 0.32 * S, gy + Math.sin(a) * 0.32 * S, Math.max(1.5, 0.04 * S), 0, Math.PI * 2); C.fill(); }
+      C.fillStyle = '#c8102e'; C.beginPath(); C.moveTo(gx, gy + 0.3 * S); C.lineTo(gx - 0.16 * S, gy + 0.45 * S); C.lineTo(gx + 0.16 * S, gy + 0.45 * S); C.closePath(); C.fill();
+      // árvore grande ao lado da porta, com presentes
+      natalTree(sxG(-5.1), sy(0), S * 1.15, 3);
+      // Agenor de Papai Noel na porta: no lobby segura o saco pra entregar; depois acena pra quem saiu
+      natalAgenor(sxG(-1.3), sy(0), S, t, s.mode === 'ready');
+    }
+    const n = s.nt; if (!n) return;
+    for (const g of n.groups) natalGroup(sx, sy, S, g, t);
+  }
+  function natalAgenor(x, y, S, t, segura) {
+    C.save(); C.translate(x, y); C.scale(S, -S); C.lineCap = 'round';
+    const skin = '#c68642';
+    line([[-0.08, 0.05], [-0.08, 0.72]], 0.15, '#7a0f14'); line([[0.08, 0.05], [0.08, 0.72]], 0.15, '#7a0f14');
+    line([[-0.16, 0.04], [-0.02, 0.04]], 0.09, '#16181b'); line([[0.0, 0.04], [0.17, 0.04]], 0.09, '#16181b');
+    // casaco, barriga, cinto e barra branca
+    C.fillStyle = '#c8102e'; rrect(-0.24, 0.7, 0.46, 0.78, 0.12); C.fill();
+    C.beginPath(); C.ellipse(0.12, 1.02, 0.22, 0.3, 0, 0, Math.PI * 2); C.fill();
+    C.fillStyle = '#f4f2ec'; rrect(-0.26, 0.66, 0.6, 0.1, 0.05); C.fill(); C.fillRect(0.05, 0.72, 0.07, 0.74);
+    C.fillStyle = '#16181b'; C.fillRect(-0.25, 0.97, 0.6, 0.08); C.fillStyle = '#ffd21f'; C.fillRect(0.12, 0.955, 0.1, 0.11);
+    // braços: um segura o saco (lobby) ou acena (depois que o piloto saiu)
+    const wave = Math.sin(t * 6) * 0.12;
+    line([[0.18, 1.38], [0.38, 1.12], segura ? [0.46, 0.86] : [0.42 + wave, 1.72]], 0.12, '#c8102e');
+    C.fillStyle = skin; C.beginPath(); C.arc(segura ? 0.46 : 0.42 + wave, segura ? 0.84 : 1.76, 0.055, 0, Math.PI * 2); C.fill();
+    line([[-0.18, 1.38], [-0.3, 1.08], [-0.22, 0.86]], 0.12, '#c8102e');
+    if (segura) {
+      C.fillStyle = '#b3121f'; C.beginPath(); C.ellipse(0.52, 0.55, 0.2, 0.3, 0.1, 0, Math.PI * 2); C.fill();
+      line([[0.44, 0.82], [0.58, 0.82]], 0.04, '#ffd21f');
+      C.fillStyle = '#3bdc6a'; C.fillRect(0.44, 0.83, 0.1, 0.08);
+    }
+    // cabeça: rosto, barba e bigode brancos, sobrancelha grossa e gorro
+    C.fillStyle = skin; C.beginPath(); C.arc(0.02, 1.64, 0.15, 0, Math.PI * 2); C.fill();
+    C.fillStyle = '#f4f2ec';
+    C.beginPath(); C.moveTo(-0.13, 1.62); C.quadraticCurveTo(-0.14, 1.32, 0.04, 1.3); C.quadraticCurveTo(0.2, 1.32, 0.17, 1.6); C.quadraticCurveTo(0.03, 1.52, -0.13, 1.62); C.fill();
+    C.beginPath(); C.ellipse(0.05, 1.58, 0.1, 0.035, 0, 0, Math.PI * 2); C.fill();
+    C.fillStyle = '#16181b'; C.beginPath(); C.arc(0.07, 1.68, 0.016, 0, Math.PI * 2); C.fill();
+    line([[0.03, 1.72], [0.11, 1.73]], 0.025, '#3a2a1e');
+    C.fillStyle = '#b8643a'; C.beginPath(); C.arc(0.13, 1.63, 0.03, 0, Math.PI * 2); C.fill();
+    C.fillStyle = '#c8102e';
+    C.beginPath(); C.moveTo(-0.15, 1.72); C.quadraticCurveTo(0.0, 1.98, 0.16, 1.74); C.closePath(); C.fill();
+    C.beginPath(); C.moveTo(-0.1, 1.86); C.quadraticCurveTo(-0.25, 1.98, -0.32, 1.78); C.lineTo(-0.2, 1.8); C.closePath(); C.fill();
+    C.fillStyle = '#f4f2ec'; rrect(-0.17, 1.7, 0.35, 0.07, 0.035); C.fill();
+    C.beginPath(); C.arc(-0.32, 1.76, 0.05, 0, Math.PI * 2); C.fill();
+    C.restore();
+  }
+  // grupo de crianças e caramelos sentados (de gorrinho, parados: não são os caramelos da perseguição)
+  function natalGroup(sx, sy, S, g, t) {
+    const x0 = sx(g.x); if (x0 < -3 * S || x0 > W + 3 * S) return;
+    const nk = 2 + Math.floor(nh(g.seq * 3) * 2), joy = g.joy > 0;
+    for (let i = 0; i < nk; i++) {
+      const kx = g.x - 1.0 + i * 0.75, hop = joy ? Math.abs(Math.sin(t * 9 + i)) * 0.1 : 0;
+      C.save(); C.translate(sx(kx), sy(0.5 + hop)); C.scale(S * 0.8, -S * 0.8); C.lineCap = 'round';
+      const skin = NSKIN[(g.seq + i) % NSKIN.length], shirt = NSHIRT[(g.seq * 2 + i) % NSHIRT.length];
+      line([[-0.06, 0], [-0.05, 0.38]], 0.07, '#2c3d6b'); line([[0.06, 0], [0.05, 0.38]], 0.07, '#2c3d6b');
+      C.fillStyle = shirt; rrect(-0.12, 0.36, 0.24, 0.36, 0.06); C.fill();
+      const up = joy ? 0.95 : 0.45, sw = joy ? Math.sin(t * 10 + i) * 0.06 : 0;
+      line([[-0.1, 0.68], [-0.22 + sw, up]], 0.06, skin); line([[0.1, 0.68], [0.22 - sw, up]], 0.06, skin);
+      C.fillStyle = skin; C.beginPath(); C.arc(0, 0.84, 0.12, 0, Math.PI * 2); C.fill();
+      C.fillStyle = '#16181b'; C.beginPath(); C.arc(0.05, 0.86, 0.014, 0, Math.PI * 2); C.fill();
+      if (joy) { C.strokeStyle = '#16181b'; C.lineWidth = 0.014; C.beginPath(); C.arc(0.04, 0.82, 0.035, Math.PI * 1.1, Math.PI * 1.9); C.stroke(); }
+      C.restore();
+    }
+    // caramelo sentado de gorrinho, rabo abanando quando ganha presente
+    const dx = g.x + 1.3;
+    C.save(); C.translate(sx(dx), sy(0.5)); C.scale(S * 0.8, -S * 0.8);
+    C.fillStyle = '#d9a441'; C.beginPath(); C.ellipse(0, 0.2, 0.2, 0.18, 0, 0, Math.PI * 2); C.fill();
+    C.beginPath(); C.ellipse(0.14, 0.42, 0.11, 0.1, 0, 0, Math.PI * 2); C.fill();
+    C.fillStyle = '#a8762a'; C.beginPath(); C.ellipse(0.07, 0.48, 0.04, 0.07, 0.5, 0, Math.PI * 2); C.fill();
+    C.fillStyle = '#16181b'; C.beginPath(); C.arc(0.2, 0.44, 0.014, 0, Math.PI * 2); C.fill(); C.beginPath(); C.arc(0.25, 0.4, 0.02, 0, Math.PI * 2); C.fill();
+    const wag = joy ? Math.sin(t * 18) * 0.25 : 0.1;
+    line([[-0.18, 0.18], [-0.32, 0.3 + wag]], 0.04, '#d9a441');
+    C.fillStyle = '#c8102e'; C.beginPath(); C.moveTo(0.06, 0.5); C.lineTo(0.22, 0.5); C.lineTo(0.08, 0.66); C.closePath(); C.fill();
+    C.fillStyle = '#f4f2ec'; C.fillRect(0.05, 0.48, 0.18, 0.035); C.beginPath(); C.arc(0.08, 0.66, 0.025, 0, Math.PI * 2); C.fill();
+    C.restore();
+  }
+  // presentes voando e os que já caíram na calçada
+  function natalGifts(sx, sy, S) {
+    const n = s.nt; if (!n) return;
+    for (const p of n.gifts) {
+      if (p.t < 0) continue;
+      C.save(); C.translate(sx(p.x), sy(p.y)); C.rotate(p.land ? 0 : p.rot);
+      const z = p.sz * S;
+      C.fillStyle = p.col; C.fillRect(-z / 2, -z / 2, z, z);
+      C.fillStyle = p.rib; C.fillRect(-z * 0.08, -z / 2, z * 0.16, z); C.fillRect(-z / 2, -z * 0.08, z, z * 0.16);
+      C.restore();
+    }
+  }
+  // neve leve, desenhada (posição só depende do tempo e do índice)
+  function natalSnow(t) {
+    C.fillStyle = 'rgba(240, 246, 252, .55)';
+    const par = s.x * 6;
+    for (let i = 0; i < 60; i++) {
+      const sp = 0.035 + nh(i + 33) * 0.05;
+      const x = ((nh(i) * W + Math.sin(t * 0.7 + i) * 12 - par) % W + W) % W;
+      const y = ((nh(i + 7) + t * sp) % 1) * H;
+      C.beginPath(); C.arc(x, y, 1 + nh(i + 5) * 1.8, 0, Math.PI * 2); C.fill();
+    }
+  }
+  // lobby: o botão do Motoca vira o Modo Papai Noel com a progressão, e um selo deixa claro que é laboratório
+  function natalLobby() {
+    const b = $('goStart'); if (!b) return;
+    const tag = b.querySelector('.mtag'), bb = b.querySelector('b'), sm = b.querySelector('small');
+    for (const e of [tag, bb, sm]) if (e) e.removeAttribute('data-i');
+    if (tag) tag.textContent = 'Natal';
+    if (bb) bb.textContent = 'Modo Papai Noel';
+    const nx = natalNext();
+    if (sm) sm.textContent = nfmt(NPROG.acum) + ' m somados' + (nx ? ' · próxima: ' + nx[2] + ' (' + nfmt(nx[1]) + ' m)' : ' · coleção completa!');
+    if (!$('natalBadge')) document.body.append(Object.assign(document.createElement('div'), { id: 'natalBadge', textContent: 'LABORATÓRIO DE NATAL · NÃO É O JOGO OFICIAL' }));
+  }
+  function natalEnd() {
+    let el = $('natalEnd');
+    if (!el) { el = document.createElement('span'); el.id = 'natalEnd'; el.className = 'natalEnd'; ui.endDist.after(el); }
+    const nx = natalNext(), ent = s.nt ? s.nt.ent : 0;
+    el.textContent = 'Natal: ' + nfmt(NPROG.acum) + ' m somados' + (ent ? ' · ' + ent + (ent > 1 ? ' entregas' : ' entrega') + ' nesta volta' : '')
+      + (nx ? ' · próxima: ' + nx[2] + ' (' + nfmt(nx[1]) + ' m)' : ' · coleção completa!');
   }
   // ângulo: meia-lua pequena em cima da cabeça do motoca (verde no ponto, vermelho pra frear)
   function drawAngle(cx, cy) {
@@ -5500,7 +5927,8 @@ html.kid #fbBtn { display: none !important; }
 
   // ---------- Minhas Conquistas ----------
   const ACH_TABS = [['todas', 'Todas'], ['habilidade', 'Habilidade'], ['evolucao', 'Evolução'], ['humor', 'Humor'], ['multi', 'Multiplayer'], ['competicao', 'Competição'], ['comunidade', 'Comunidade']];
-  const ACH_ICON = { habilidade: '⚡', evolucao: '★', humor: '☺', multi: '7', competicao: '♛', comunidade: '♥' };
+  const ACH_ICON = { habilidade: '⚡', evolucao: '★', humor: '☺', multi: '7', competicao: '♛', comunidade: '♥', natal: '✦' };
+  if (NATAL) ACH_TABS.splice(1, 0, ['natal', 'Natal']);
   let achTab = 'todas';
   // as antigas (nome e critério como sempre foram) + as novas, numa lista só
   function allAchs() {
@@ -5893,6 +6321,7 @@ html.kid #fbBtn { display: none !important; }
     document.querySelectorAll('.pixm').forEach(p => mo.observe(p, { attributes: true, attributeFilter: ['hidden'] }));
   }
   try { renderAchModal(); } catch (e) {}
+  if (NATAL) natalLobby();
   renderNick(); renderChatTab(); track('lobby_opened');
 
   // ---------- onboarding: tutorial de menus e tutorial de como jogar ----------
