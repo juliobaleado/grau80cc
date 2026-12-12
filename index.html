@@ -15,6 +15,7 @@
   var app = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   var on = !NATAL_OFF && !app && (/\/natal\/(index\.html)?$/.test(location.pathname) || (q.has('natal') && q.get('natal') !== '0'));
   window.GRAU_NATAL = on;
+  window.GRAU_NATAL_LAB = on && q.has('lab'); // ?natal&lab: painel de ferramentas (só mexe na progressão experimental)
   if (!on) return;
   document.documentElement.classList.add('natal');
   var mr = document.createElement('meta'); mr.name = 'robots'; mr.content = 'noindex,nofollow'; document.head.appendChild(mr);
@@ -65,7 +66,7 @@
 </script>
 <style>
 /* laboratório de Natal: some tudo que fala com o servidor ou com dinheiro */
-.natal #lobby, .natal .board, .natal #goMulti, .natal #goFree, .natal #agenorBtn, .natal #navRank, .natal #fbBtn, .natal #iosTip { display: none !important; }
+.natal #lobby, .natal .board, .natal #goMulti, .natal #agenorBtn, .natal #navRank, .natal #fbBtn, .natal #iosTip { display: none !important; }
 #natalGate { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: rgba(8, 20, 27, .96); font-family: "Barlow Condensed", "Arial Narrow", sans-serif; }
 #natalGate form { display: grid; gap: 10px; width: min(320px, 86vw); color: #f3efe6; text-align: center; }
 #natalGate b { font-size: 28px; color: #ffd21f; }
@@ -75,6 +76,15 @@
 #natalGate i { color: #ff8a7a; font-style: normal; min-height: 1em; }
 #natalBadge { position: fixed; left: 50%; top: 4px; transform: translateX(-50%); z-index: 50; pointer-events: none; font: 700 12px "Barlow Condensed", "Arial Narrow", sans-serif; letter-spacing: .06em; color: #fff; background: rgba(200, 16, 46, .85); padding: 2px 10px; border-radius: 999px; }
 .natalEnd { display: block; margin: 6px 0 2px; color: #ffd21f; font-weight: 600; }
+#natalLab { position: fixed; left: 8px; bottom: 8px; z-index: 60; width: min(330px, 92vw); max-height: 70vh; overflow: auto; background: rgba(8, 20, 27, .94); color: #f3efe6;
+  border: 2px dashed #ffd21f; border-radius: 12px; padding: 8px 10px; font: 600 14px "Barlow Condensed", "Arial Narrow", sans-serif; }
+#natalLab summary { cursor: pointer; color: #ffd21f; font-weight: 700; letter-spacing: .04em; }
+#natalLab p { margin: 6px 0 2px; opacity: .8; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+#natalLab button { font: inherit; font-size: 13px; margin: 2px; padding: 4px 8px; border-radius: 8px; border: 0; background: #23343c; color: #f3efe6; cursor: pointer; }
+#natalLab button[aria-pressed="true"] { background: #ffd21f; color: #171717; }
+#natalLab .zera { background: #7a0f14; }
+#natalLab output { display: block; margin-top: 4px; color: #ffd21f; font-size: 12px; }
+#natalSim { position: fixed; left: 50%; top: 24px; transform: translateX(-50%); z-index: 50; pointer-events: none; font: 700 12px "Barlow Condensed", "Arial Narrow", sans-serif; letter-spacing: .06em; color: #171717; background: #ffd21f; padding: 2px 10px; border-radius: 999px; }
 </style>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#0b1a22">
@@ -2625,11 +2635,11 @@ html.kid #fbBtn { display: none !important; }
     ['n26_entrega', 100, 'Primeira Entrega', 'Fazer a primeira entrega de presentes (100 m de grau numa volta do Modo Papai Noel)', 'Saco do Papai Noel'],
     ['n26_grau', 250, 'Papai no Grau', 'Somar 250 m de grau no Modo Papai Noel', ''],
     ['n26_ceia', 500, 'Só vim pela ceia', 'Somar 500 m de grau no Modo Papai Noel', 'Barriga do Papai Noel'],
-    ['n26_treno', 1000, 'Trenó de Uma Roda', 'Somar 1.000 m de grau no Modo Papai Noel', 'Motorizada Rudolph (em breve)'],
+    ['n26_treno', 1000, 'Trenó de Uma Roda', 'Somar 1.000 m de grau no Modo Papai Noel', 'Motorizada Rudolph'],
     ['n26_quebrada', 1500, 'Noel da Quebrada', 'Somar 1.500 m de grau no Modo Papai Noel', ''],
     ['n26_norte', 2500, 'Novo norte é o sul', 'Somar 2.500 m de grau no Modo Papai Noel', 'Óculos escuros, gorro e barba branca'],
-    ['n26_houve', 4000, 'Ho Ho Houve Grau', 'Somar 4.000 m de grau no Modo Papai Noel', 'Caramelo Rudolph (em breve)'],
-    ['n26_verde', 6000, 'É por que eu sou verde, não é?', 'Somar 6.000 m de grau no Modo Papai Noel', 'Fantasia completa do Nóia do Natal (em breve)']
+    ['n26_houve', 4000, 'Ho Ho Houve Grau', 'Somar 4.000 m de grau no Modo Papai Noel', 'Caramelo Rudolph'],
+    ['n26_verde', 6000, 'É por que eu sou verde, não é?', 'Somar 6.000 m de grau no Modo Papai Noel', 'Fantasia completa do Nóia do Natal']
   ];
   const NPROG = { acum: 0, melhor: 0, voltas: 0, entregas: 0 };
   if (NATAL) {
@@ -4107,6 +4117,7 @@ html.kid #fbBtn { display: none !important; }
     C.translate(-3.25, 0); C.rotate(-0.035 * c.flat); C.translate(3.25, 0);
     cssNpc('palio', K, 474, 262, -c.x / 0.34, { car: true, flat: c.flat,
       live: n => (n === 'lightbar-red' ? (chase && on ? '#ff2a2a' : '#7a1414') : n === 'lightbar-blue' ? (chase && !on ? '#3d7bff' : '#1e3f9e') : null) });
+    if (NATAL) natalVT(t); // laboratório de Natal: pisca-pisca no teto (só desenho)
     // o agente de boné marinho no volante
     C.fillStyle = '#3a2a20'; C.beginPath(); C.arc(-1.3, 1.17, 0.12, 0, Math.PI * 2); C.fill();
     C.fillStyle = DURO.nv; C.beginPath(); C.arc(-1.3, 1.21, 0.125, 0, Math.PI); C.fill(); C.fillRect(-1.3, 1.2, 0.2, 0.03);
@@ -4149,6 +4160,7 @@ html.kid #fbBtn { display: none !important; }
     C.fillStyle = '#f4f5f6'; C.beginPath(); C.arc(hx, hy, 0.155, 0, Math.PI * 2); C.fill();
     C.strokeStyle = D.nv; C.lineWidth = 0.04; C.beginPath(); C.arc(hx, hy, 0.13, 1.25, 2.85); C.stroke();
     C.fillStyle = 'rgba(30, 40, 52, .9)'; C.beginPath(); C.ellipse(hx + 0.09, hy - 0.01, 0.07, 0.055, 0, 0, Math.PI * 2); C.fill();
+    if (NATAL) { C.save(); C.translate(hx, hy); gorro(0.155, 0.22); C.restore(); } // laboratório de Natal: gorro por cima do capacete
     C.restore();
   }
   // Bravona passando voando na faixa da frente
@@ -4177,6 +4189,7 @@ html.kid #fbBtn { display: none !important; }
     C.save(); C.translate(x, y); C.scale(k, -k); C.translate(0, shake);
     cssNpc('uno', 0.008281, 473, 261, -u.x / 0.306, { car: true }); // modelo: frente em x = 0, chão em y = 0
     C.fillStyle = '#3a2a20'; C.beginPath(); C.arc(-1.43, 1.08, 0.12, 0, Math.PI * 2); C.fill(); // motorista
+    if (NATAL) natalUno(t); // laboratório de Natal: chifres na janela e nariz vermelho (só desenho, fora da colisão)
     // motor fundindo: labareda saindo do capô
     if (u.state === 'blown' && u.t < 1.2) {
       const fl = 1 - u.t / 1.2;
@@ -4196,8 +4209,9 @@ html.kid #fbBtn { display: none !important; }
     // os dois bandidos zoados: camisa de time, bermuda e chinelo; o piloto de boné, o garupa de cabelo nevado,
     // óculos espelhado e a mochila "PERDEU PLAYBOY" nas costas
     const rider = (hip, sh, hand, knee, foot, back) => {
-      const shirt = back ? '#d4161f' : '#2f6fd6', trim = back ? '#16181b' : '#f3efe6', shorts = back ? '#16181b' : '#3d6aa8';
-      const skin = back ? '#c68a5e' : '#f6dcc7';
+      // no laboratório de Natal viram os Nóias do Natal: suéter feio, touca torta e pele verde-oliva (humana)
+      const shirt = NATAL ? (back ? '#1e6b3a' : '#b3121f') : back ? '#d4161f' : '#2f6fd6', trim = NATAL ? '#f4f2ec' : back ? '#16181b' : '#f3efe6', shorts = back ? '#16181b' : NATAL ? '#24402c' : '#3d6aa8';
+      const skin = NATAL ? (back ? '#8f9a52' : '#a2aa63') : back ? '#c68a5e' : '#f6dcc7';
       const hem = [hip[0] + (knee[0] - hip[0]) * 0.75, hip[1] + (knee[1] - hip[1]) * 0.75];
       line([knee, foot], 0.085, skin);
       line([hip, hem], 0.15, shorts);
@@ -4205,8 +4219,9 @@ html.kid #fbBtn { display: none !important; }
       C.fillStyle = '#2b2e33'; C.fillRect(foot[0] - 0.08, foot[1] - 0.035, 0.2, 0.03); // chinelo
       line([[foot[0] - 0.02, foot[1] - 0.005], [foot[0] + 0.04, foot[1] + 0.03]], 0.014, back ? '#1f9a46' : '#ffd21f');
       line([hip, sh], 0.22, shirt);
+      if (NATAL) natalSweater(hip, sh, back);
       line([[sh[0] + 0.02, sh[1] - 0.02], [sh[0] + 0.1, sh[1] - 0.1]], 0.05, trim);
-      if (!back) { line([[hip[0] + 0.02, hip[1] + 0.16], [sh[0] + 0.04, sh[1] - 0.14]], 0.04, '#f3efe6'); } // listra da camisa
+      if (!back && !NATAL) { line([[hip[0] + 0.02, hip[1] + 0.16], [sh[0] + 0.04, sh[1] - 0.14]], 0.04, '#f3efe6'); } // listra da camisa
       line([sh, [(sh[0] + hand[0]) / 2, (sh[1] + hand[1]) / 2 - 0.07], hand], 0.09, shirt);
       line([[(sh[0] + hand[0]) / 2 + 0.04, (sh[1] + hand[1]) / 2 - 0.07], hand], 0.08, skin);
       C.fillStyle = skin; C.beginPath(); C.arc(hand[0], hand[1], 0.045, 0, Math.PI * 2); C.fill();
@@ -4217,11 +4232,16 @@ html.kid #fbBtn { display: none !important; }
         C.fillStyle = '#c0c8d0'; C.fillRect(hx + 0.02, hy - 0.01, 0.14, 0.05); // óculos espelhado
         C.fillStyle = '#7fd3ff'; C.fillRect(hx + 0.05, hy + 0.0, 0.06, 0.02);
         C.strokeStyle = '#e8c547'; C.lineWidth = 0.014; C.beginPath(); C.arc(hx, hy - 0.06, 0.12, 0.5, 1.6); C.stroke(); // cordão
+      } else if (NATAL) { // Nóia da frente: cara fechada (sobrancelha baixa) e touca torta
+        C.fillStyle = '#1a1a1a'; C.beginPath(); C.arc(hx + 0.1, hy - 0.01, 0.022, 0, Math.PI * 2); C.fill();
+        line([[hx + 0.04, hy + 0.06], [hx + 0.14, hy + 0.03]], 0.024, '#2a2a1a');
+        line([[hx + 0.07, hy - 0.08], [hx + 0.12, hy - 0.085]], 0.014, '#3a2a1a');
       } else {
         C.fillStyle = '#16181b'; C.beginPath(); C.arc(hx, hy + 0.03, 0.142, 0, Math.PI); C.fill(); C.fillRect(hx + 0.04, hy + 0.04, 0.2, 0.035); // boné aba reta
         C.fillStyle = '#ffd21f'; C.fillRect(hx - 0.02, hy + 0.12, 0.05, 0.03);
         C.fillStyle = '#1a1a1a'; C.beginPath(); C.arc(hx + 0.1, hy - 0.01, 0.022, 0, Math.PI * 2); C.fill();
       }
+      if (NATAL) { C.save(); C.translate(hx, hy); touca(0.14, back ? -0.3 : 0.28, back ? '#b3121f' : '#1e6b3a', back ? '#1e6b3a' : '#f4f2ec', back ? 0.45 : 0.3); C.restore(); }
       if (back) { // mochila "PERDEU PLAYBOY" nas costas do garupa
         line([[sh[0] - 0.08, sh[1] - 0.02], [hip[0] - 0.06, hip[1] + 0.12]], 0.03, '#2a2a2a');
         C.save(); C.translate(sh[0] - 0.29, (sh[1] + hip[1]) / 2 + 0.02); C.rotate(-0.12);
@@ -4245,6 +4265,7 @@ html.kid #fbBtn { display: none !important; }
     C.strokeStyle = 'rgba(243, 239, 230, .75)'; C.lineWidth = 1.2;
     if (!k.cut) {
       C.beginPath(); C.moveTo(sx(ax), sy(0)); C.lineTo(kx, ky); C.stroke();
+      if (NATAL) natalKiteLine(sx(ax), sy(0), kx, ky, S, t); // laboratório de Natal: pisca-pisca na linha
       C.fillStyle = '#ffffff';
       for (let i = 0; i < 3; i++) {
         const u = (t * 0.4 + i / 3) % 1;
@@ -4256,18 +4277,19 @@ html.kid #fbBtn { display: none !important; }
     }
     C.fillStyle = '#9aa3a8'; C.fillRect(sx(ax) - 0.06 * S, sy(0.16), 0.12 * S, 0.16 * S);
     C.save(); C.translate(kx, ky); C.rotate(Math.sin(t * 2) * 0.12 + k.rot);
-    const r = 0.38 * S;
-    C.fillStyle = '#c8102e'; C.beginPath(); C.moveTo(0, -r); C.lineTo(r * 0.75, 0); C.lineTo(0, r * 1.1); C.lineTo(-r * 0.75, 0); C.closePath(); C.fill();
-    C.fillStyle = '#ffd21f';
+    const r = 0.38 * S, KA = NATAL ? '#1e8a3c' : '#c8102e', KB = NATAL ? '#c8102e' : '#ffd21f'; // no Natal: verde e vermelho
+    C.fillStyle = KA; C.beginPath(); C.moveTo(0, -r); C.lineTo(r * 0.75, 0); C.lineTo(0, r * 1.1); C.lineTo(-r * 0.75, 0); C.closePath(); C.fill();
+    C.fillStyle = KB;
     C.beginPath(); C.moveTo(0, -r); C.lineTo(r * 0.75, 0); C.lineTo(0, 0); C.closePath(); C.fill();
     C.beginPath(); C.moveTo(0, r * 1.1); C.lineTo(-r * 0.75, 0); C.lineTo(0, 0); C.closePath(); C.fill();
     C.strokeStyle = 'rgba(30, 20, 10, .6)'; C.lineWidth = 1;
     C.beginPath(); C.moveTo(0, -r); C.lineTo(0, r * 1.1); C.moveTo(-r * 0.75, 0); C.lineTo(r * 0.75, 0); C.stroke();
+    if (NATAL) { C.fillStyle = '#ffd23f'; star(0, 0, r * 0.32); }
     C.strokeStyle = 'rgba(243, 239, 230, .7)'; C.beginPath(); C.moveTo(0, r * 1.1);
     for (let i = 1; i <= 6; i++) C.lineTo(Math.sin(t * 5 + i) * 0.12 * S, r * 1.1 + i * 0.22 * S);
     C.stroke();
     for (let i = 1; i <= 6; i += 2) {
-      C.fillStyle = i % 4 === 1 ? '#ffd21f' : '#c8102e';
+      C.fillStyle = NATAL ? (i % 4 === 1 ? '#ffd23f' : '#1e8a3c') : i % 4 === 1 ? '#ffd21f' : '#c8102e';
       C.fillRect(Math.sin(t * 5 + i) * 0.12 * S - 3, r * 1.1 + i * 0.22 * S - 2, 6, 4);
     }
     C.restore();
@@ -4321,6 +4343,7 @@ html.kid #fbBtn { display: none !important; }
       C.fillStyle = Yd; C.beginPath(); C.ellipse(-0.14, 0.1, 0.1, 0.085, 0, 0, Math.PI * 2); C.fill();
       line([[0.12, 0.035], [0.34, 0.03]], 0.05, Y);
       line([[0.08, 0.03], [0.3, 0.025]], 0.045, Yd);
+      if (NATAL && sk === 'rudolph') natalHarness(0.12, 0.11, 0.27);
       if (sleeping) { C.save(); C.translate(0.28, 0.13); C.rotate(-0.25); }
       else { C.save(); C.translate(0.25, 0.25); C.rotate(Math.sin(t * 1.3) * 0.08); }
     } else {
@@ -4339,6 +4362,7 @@ html.kid #fbBtn { display: none !important; }
         C.fillStyle = '#ff8a3d'; C.fillRect(-0.06, 0.2, 0.1, 0.05); C.fillRect(0.12, 0.21, 0.06, 0.04);
       }
       leg(-0.15, 0, Y); leg(0.16, Math.PI, Y);
+      if (NATAL && sk === 'rudolph') natalHarness(0.27, 0.095, 0.27);
       C.save(); C.translate(0.29, 0.37); C.rotate(d.v > 1 ? -0.15 : Math.sin(t * 1.3) * 0.08);
     }
     // cabeça
@@ -4360,6 +4384,7 @@ html.kid #fbBtn { display: none !important; }
     else { C.fillStyle = meca ? '#7ed957' : '#16181b'; C.beginPath(); C.arc(0.04, 0.025, meca ? 0.018 : 0.012, 0, Math.PI * 2); C.fill(); }
     C.fillStyle = Yd; C.beginPath();
     C.ellipse(-0.04, 0.03, 0.04, 0.075, 0.45 + (d.v > 1 ? Math.sin(d.leg * 2) * 0.35 : 0), 0, Math.PI * 2); C.fill();
+    if (NATAL) natalDogAcc(d, sk, t); // laboratório de Natal: gorro ou chifres no quadro da cabeça (acompanha a cabeça)
     C.restore();
     C.restore();
 
@@ -4637,10 +4662,17 @@ html.kid #fbBtn { display: none !important; }
       patinete: { name: 'Caramelo de patinete', c: '#ffb547', lock: 'teste' } } }
   };
   // cosméticos de Natal (só no laboratório): entram nas linhas que já existem, travados pelas conquistas natalinas
+  const RUDC = '#7b4a26', NOIA_TRAVA = ['helmet', 'jersey', 'shorts', 'bag']; // cor da Motorizada Rudolph; linhas travadas pela fantasia
+  let natalNoiaOn = false, natalRudOn = false;
   if (NATAL) {
     LOOKS.bag.opts.saco = { name: 'Saco do Papai Noel', c: '#b3121f', ink: '#ffffff', text: '', saco: true, lock: 'n26_entrega' };
     LOOKS.jersey.opts.noel = { name: 'Barriga do Papai Noel', base: '#c8102e', trim: '#f4f2ec', belly: true, lock: 'n26_ceia' };
     LOOKS.cabeca.opts.noel = { name: 'Óculos escuros, gorro e barba branca', c: '#c8102e', lock: 'n26_norte' };
+    // Motorizada Rudolph: uma "cor" da bike (marrom de rena) que põe chifres no guidão e nariz no farol dos 7 modelos
+    LOOKS.frame.opts.rudolph = { name: 'Motorizada Rudolph', c: RUDC, lock: 'n26_treno' };
+    LOOKS.dog.opts.rudolph = { name: 'Caramelo Rudolph', c: '#c8102e', lock: 'n26_houve' };
+    // fantasia do Nóia do Natal: ocupa Cabeça e, enquanto estiver equipada, trava capacete, camisa, bermuda e mochila (sem apagar as escolhas)
+    LOOKS.cabeca.opts.noia = { name: 'Fantasia completa do Nóia do Natal', c: '#1e6b3a', lock: 'n26_verde', fantasia: true };
   }
   // pastéis comprados no app (a Google Play guarda; aqui fica uma cópia pra abrir rápido)
   const owned = new Set();
@@ -4718,6 +4750,10 @@ html.kid #fbBtn { display: none !important; }
           else { b.addEventListener('click', e => { e.stopImmediatePropagation(); openPix(); }, true); }
         } else if (locked && o.lock === 'teste') { b.classList.add('locked'); b.setAttribute('aria-disabled', 'true'); b.title = b.dataset.req = T('Presente pra quem joga o teste fechado do app');
         } else if (locked) { const ach = ACHS.find(a => a.id === lockMain(o)) || WACHS.find(a => a.id === lockMain(o)); b.classList.add('locked'); b.setAttribute('aria-disabled', 'true'); b.title = b.dataset.req = T('Libera com a conquista') + ' ' + ach.name + ' (' + ach.why + ')'; b.dataset.ach = '1'; }
+        if (NATAL && pick.cabeca === 'noia' && NOIA_TRAVA.includes(k)) { // fantasia equipada: a escolha fica guardada, só não troca
+          b.classList.add('locked'); b.setAttribute('aria-disabled', 'true'); delete b.dataset.ach;
+          b.title = b.dataset.req = 'Tira a fantasia do Nóia do Natal (em Cabeça) pra trocar';
+        }
         b.setAttribute('aria-pressed', String(pick[k] === id));
         if (typeof o.lock === 'string' && (o.lock.startsWith('doa_') || o.lock === 'teste')) b.classList.add('special');
         b.addEventListener('click', () => {
@@ -4787,7 +4823,7 @@ html.kid #fbBtn { display: none !important; }
   }
   applyLang();
 
-  const SKIN = '#c98f62';
+  let SKIN = '#c98f62'; // let: a fantasia do Nóia (só no laboratório de Natal) troca a pele enquanto desenha
   function rrect(x, y, w, h, r) {
     C.beginPath();
     if (C.roundRect) C.roundRect(x, y, w, h, r); else C.rect(x, y, w, h);
@@ -5141,6 +5177,8 @@ html.kid #fbBtn { display: none !important; }
   }
 
   function drawBike(x, y, S) {
+    if (NATAL && HAT === 'noia' && !natalNoiaOn) return natalNoiaBike(x, y, S); // fantasia do Nóia: troca só as cores do desenho
+    if (NATAL && FRAME === RUDC && !natalRudOn) return natalRudBike(x, y, S); // Motorizada Rudolph: chifres e nariz por cima de tudo
     C.save();
     const G = GEO[MODEL] || GEO.monark, LB = G.lv || L, RB = G.rv || R;
     C.translate(x, y + (R - RB) * S); C.rotate(-s.th); C.scale(S, -S);
@@ -5172,7 +5210,6 @@ html.kid #fbBtn { display: none !important; }
     line([[0.555 + fx, -0.075 + fy], [0.6 + fx, -0.11 + fy]], 0.012, '#f3efe6');
 
     C.save(); C.translate(hip[0], hip[1]); C.rotate(ta);
-    if (NATAL && s.nt && s.nt.thr > 0) natalArm(s.nt.thr);
     // mochila térmica de entrega
     drawBag();
     // camisa de time listrada
@@ -5185,7 +5222,9 @@ html.kid #fbBtn { display: none !important; }
     C.fillStyle = JERSEY.trim; C.fillRect(-0.1, 0.47, 0.2, 0.04);
     C.restore();
     if (JERSEY.belly) natalBelly(); // ainda no quadro do tronco
+    if (JERSEY.ugly) natalUgly();
     line([[-0.1, 0.47], [0.03, 0.45], [0.0, 0.14]], 0.03, '#1b1d20'); // alça da mochila
+    if (NATAL && s.nt && s.nt.thr > 0) natalArm(s.nt.thr); // braço da entrega por cima do saco (pega os presentes e arremessa)
     C.restore();
 
     line([sh, sleeve], 0.1, JERSEY.base);
@@ -5199,6 +5238,7 @@ html.kid #fbBtn { display: none !important; }
     C.fillStyle = '#16181b'; C.beginPath(); C.arc(0.075, -0.03, 0.012, 0, Math.PI * 2); C.fill();
     if (HAT === 'bone') { drawBone(); C.restore(); C.restore(); return; }
     if (HAT === 'noel') { natalHead(); C.restore(); C.restore(); return; }
+    if (HAT === 'noia') { natalNoiaHead(); C.restore(); C.restore(); return; }
     // capacete aberto branco estilo trilha: casco desce até a mandíbula, forro preto na abertura, aba na testa
     C.strokeStyle = '#26282c'; C.lineWidth = 0.035;
     C.beginPath(); C.moveTo(0.03, -0.14); C.quadraticCurveTo(0.045, -0.02, 0.125, 0.03); C.stroke();
@@ -5260,12 +5300,23 @@ html.kid #fbBtn { display: none !important; }
   const NLIGHT = ['#ff3b3b', '#3bdc6a', '#ffd23f', '#7fd3ff', '#ff9a3c'];
   const NSKIN = ['#8d5524', '#c68642', '#e0ac69', '#5a3a22', '#f1c27d'];
   const NSHIRT = ['#1d47b8', '#ffd400', '#1a8f3a', '#f06aa8', '#ff7a12', '#f2f2ee'];
+  const NHAIR = ['#1e1712', '#3a2414', '#6b3f1d', '#c99a4a', '#0f0f10'];
+  const NPANTS = ['#2c3d6b', '#3a2a40', '#24402c', '#5a3a20'];
+  const NTHR = 1.4, NREL = 0.5; // a animação da entrega dura 1,4 s; o arremesso sai na metade
   const nfmt = v => Math.floor(v).toLocaleString('pt-BR');
   const natalSave = () => { try { localStorage.setItem('grau80-natal-26', JSON.stringify(NPROG)); } catch (e) {} };
-  const natalNext = () => NATAL_ACHS.find(a => a[0] !== 'n26_entrega' && !unlocked[a[0]]);
+  // próxima meta: primeiro a Primeira Entrega (100 m numa volta só, conta a volta), depois as que somam o grau de todas as voltas
+  function natalNextTxt() {
+    if (!unlocked.n26_entrega) return 'próxima: Primeira Entrega (100 m numa volta só)';
+    const nx = NATAL_ACHS.find(a => a[0] !== 'n26_entrega' && !unlocked[a[0]]);
+    return nx ? 'próxima: ' + nx[2] + ' (' + nfmt(nx[1]) + ' m somados)' : 'coleção completa!';
+  }
+  const NLAB = { jump: 0, kind: '' };
+  let natalCam = null; // câmera do último quadro (pra saber onde a mão do piloto está no mundo)
   function natalBegin() {
-    s.nt = { next: 100, groups: [], gifts: [], thr: 0, seq: 0, ent: 0, ck: cheat }; // volta que começou no modo teste nunca soma
+    s.nt = { next: 100, groups: [], gifts: [], thr: 0, seq: 0, ent: 0, ck: cheat, hw: null }; // volta que começou no modo teste nunca soma
     if (!TUT.on) flash('O Agenor te entregou o saco de presentes!');
+    const lab = $('natalLab'); if (lab) lab.hidden = true;
   }
   // fim de cada grau no Modo Papai Noel: soma na progressão (graus de menos de 3 m não contam, como no placar)
   function natalAdd(d) {
@@ -5279,50 +5330,96 @@ html.kid #fbBtn { display: none !important; }
   }
   function stepNatal(h) {
     const n = s.nt; if (!n) return;
+    if (NLAB.jump && s.mode === 'ride' && s.active) natalJump();
     if (n.thr > 0) n.thr = Math.max(0, n.thr - h);
     for (const g of n.groups) { g.t += h; if (g.joy > 0) g.joy = Math.max(0, g.joy - h); }
     for (const p of n.gifts) {
       if (p.land) continue;
-      if (p.t < 0) { p.t += h; if (p.t >= 0) { p.x = s.x - 0.15; p.y = 1.45; } continue; }
+      if (p.t < 0) { p.t += h; if (p.t >= 0) natalLaunch(n, p); continue; }
       p.t += h; p.vy -= 9.8 * h; p.x += p.vx * h; p.y += p.vy * h; p.rot += p.spin * h;
-      if (p.y <= p.fy && p.vy < 0) { p.y = p.fy; p.land = true; const g = n.groups.find(q => q.seq === p.g); if (g) g.joy = 2.6; }
+      if (p.y <= p.fy && p.vy < 0) {
+        p.y = p.fy; p.land = true;
+        const g = n.groups.find(q => q.seq === p.g);
+        if (g) { g.joy = 3.2; if (p.kid >= 0) (g.got || (g.got = []))[p.kid] = p; } // a criança pega o presente no ar
+      }
     }
     n.groups = n.groups.filter(g => g.x > s.x - 40);
     n.gifts = n.gifts.filter(p => p.t < 0 || p.x > s.x - 40);
     if (s.mode !== 'ride' || !s.active || TUT.on) return;
     if (!cheat && !n.ck) natalCheck(NPROG.acum + s.wDist);
     const m = n.next;
-    // o grupo já está na calçada antes do marco, pra aparecer na tela antes da moto chegar
-    // lugar pensado pra velocidade de agora: o presente voa pra frente e cai no grupo um pouco à frente da moto,
-    // aí a moto passa pelo grupo comemorando (a 40 km/h a tela mostra só uns 12 m de rua)
-    if (s.wDist >= m - 14 && !n.groups.some(g => g.m === m)) n.groups.push({ m, x: s.wStart + m + Math.min(14, Math.max(3, s.v * 0.75 + 2)), seq: n.seq++, t: 0, joy: 0 });
-    if (s.wDist >= m) { natalDeliver(n, m); n.next = m < 500 ? 500 : m + 500; } // um marco por vez: não dispara duas vezes
+    // o grupo já está na calçada antes do marco, um pouco depois dele (conta a velocidade de agora)
+    if (s.wDist >= m - 14 && !n.groups.some(g => g.m === m)) n.groups.push({ m, x: s.wStart + m + Math.min(30, Math.max(12, s.v * NTHR * NREL + 10)), seq: n.seq++, t: 0, joy: 0 });
+    if (s.wDist >= m) { natalDeliver(n, m); n.next = m < 500 ? 500 : m + 500; } // a entrega conta no marco, um por vez
+    // a animação começa quando o grupo está chegando: o arremesso sai com as crianças uns 7,5 m à frente (dentro da tela)
+    // e os presentes andam pra frente junto com a moto até cair na mão delas
+    for (const g of n.groups) if (g.armed && !g.thrown && g.x - s.x <= s.v * NTHR * NREL + 7.5) natalThrow(n, g);
+  }
+  // crianças de cada grupo (sorteio fixo pelo número do grupo): 2 ou 3, de 1,02 a 1,28 m, com gorro, tiara de rena ou nada
+  function natalKids(g) {
+    if (g.kids) return g.kids;
+    const nk = 2 + Math.floor(nh(g.seq * 3) * 2);
+    return (g.kids = Array.from({ length: nk }, (_, i) => ({
+      x: g.x - 1.3 + i * 0.62, hh: 1.02 + nh(g.seq * 13 + i) * 0.26, skin: NSKIN[(g.seq + i) % NSKIN.length], shirt: NSHIRT[(g.seq * 2 + i) % NSHIRT.length],
+      hair: NHAIR[(g.seq + i * 2) % NHAIR.length], pants: NPANTS[(g.seq + i) % NPANTS.length], acc: ['gorro', 'chifre', 'nada', 'gorro', 'chifre'][(g.seq + i) % 5], long: nh(g.seq * 29 + i) < 0.45
+    })));
   }
   function natalDeliver(n, m) {
     const g = n.groups.find(q => q.m === m); if (!g) return;
-    n.thr = 0.8; n.ent++;
-    if (!cheat && !n.ck) { NPROG.entregas++; NPROG.melhor = Math.max(NPROG.melhor, s.wDist); natalSave(); unlockW('n26_entrega'); renderGarage(); }
-    const k = 5;
-    for (let i = 0; i < k; i++) {
-      const r = nh(g.seq * 31 + i), r2 = nh(g.seq * 57 + i);
-      const tx = g.x + (r - 0.5) * 1.6, fy = 0.42 + r2 * 0.12, vy = 2.0 + r2 * 0.6;
-      // tempo de voo até a calçada e velocidade pra cair no grupo, contando que a moto continua andando
-      const t1 = (vy + Math.sqrt(vy * vy + 2 * 9.8 * (1.45 - fy))) / 9.8, delay = 0.12 + i * 0.05;
-      const x0 = s.x - 0.15 + s.v * delay;
-      n.gifts.push({ t: -delay, x: x0, y: 1.45, vx: (tx - x0) / t1, vy, fy, land: false, rot: r * 6, spin: (r2 - 0.5) * 9, g: g.seq,
-        col: NLIGHT[(g.seq + i) % NLIGHT.length], rib: i % 2 ? '#f4f2ec' : '#ffd21f', sz: 0.16 + r * 0.08 });
-    }
-    if (n.gifts.length > 16) n.gifts.splice(0, n.gifts.length - 16);
+    n.ent++; g.armed = true;
+    // no Modo Livre a entrega é só enfeite: não soma
+    if (!cheat && !n.ck && gameMode === 'motoca') { NPROG.entregas++; NPROG.melhor = Math.max(NPROG.melhor, s.wDist); natalSave(); unlockW('n26_entrega'); renderGarage(); }
   }
-  // braço de trás: vai até o saco, pega o presente e arremessa (quadro do tronco: -x costas, y ao longo da coluna)
+  function natalThrow(n, g) {
+    g.thrown = true; n.thr = NTHR;
+    const kids = natalKids(g), k = kids.length + 2;
+    for (let i = 0; i < k; i++) {
+      const r = nh(g.seq * 31 + i), r2 = nh(g.seq * 57 + i), kid = i < kids.length ? i : -1;
+      // um presente na mão de cada criança (braços pra cima) e dois na calçada, no pé dos caramelos
+      const dx = kid >= 0 ? kids[kid].x - g.x : (i === kids.length ? 0.55 : 1.35) + (r - 0.5) * 0.25;
+      const fy = kid >= 0 ? 0.5 + kids[kid].hh + 0.12 : 0.56;
+      n.gifts.push({ t: -(NTHR * NREL + i * 0.07), x: 0, y: 0, vx: 0, vy: 2.0 + r2 * 0.4, fy, dx, kid, land: false, rot: r * 6, spin: (r2 - 0.5) * 7, g: g.seq,
+        col: NLIGHT[(g.seq + i) % NLIGHT.length], rib: i % 2 ? '#f4f2ec' : '#ffd21f', sz: 0.17 + r * 0.06 });
+    }
+    if (n.gifts.length > 20) n.gifts.splice(0, n.gifts.length - 20);
+  }
+  // o presente sai da mão do piloto (posição medida no último desenho), em arco até a criança ou a calçada
+  function natalLaunch(n, p) {
+    const hw = n.hw || [0.45, 1.95];
+    p.x = s.x + hw[0]; p.y = hw[1];
+    const g = n.groups.find(q => q.seq === p.g), tx = g ? g.x + p.dx : p.x + 4;
+    const t1 = (p.vy + Math.sqrt(p.vy * p.vy + 2 * 9.8 * Math.max(0, p.y - p.fy))) / 9.8;
+    p.vx = (tx - p.x) / t1;
+  }
+  // ferramenta do laboratório: pula pro começo de um desafio (modo teste, piloto automático) sem armar os outros no caminho
+  const NJUMP = { pipa: 8, caramelos: 86, entrega: 84, vt: 288, rocam: 488, uno: 688, noias: 888 };
+  const NJ_NOME = { pipa: 'Pipa', caramelos: 'Caramelos', entrega: 'Rever entrega', vt: 'Viatura', rocam: 'Tropa de moto', uno: 'Uno', noias: 'Nóias do Natal' };
+  function natalJump() {
+    const k = NLAB.kind, j = NJUMP[k] || 0, L = s.law; NLAB.jump = 0;
+    s.wStart = s.x - j;
+    if (k !== 'pipa') s.kiteDone = true;
+    if (k !== 'caramelos') s.pack.spawned = true;
+    L.carDone = k !== 'vt'; L.esqDone = k !== 'rocam'; L.unoDone = k !== 'uno'; L.thiefDone = k !== 'noias';
+    if (s.nt) s.nt.next = k === 'caramelos' ? 500 : j < 100 ? 100 : Math.ceil((j + 1) / 500) * 500;
+  }
+  // entrega em 6 tempos (quadro do tronco: -x costas, y ao longo da coluna): o braço vai pra trás, pega os presentes no saco,
+  // arma, arremessa em arco pro grupo, acena enquanto eles pegam e volta
   function natalArm(thr) {
-    const p = 1 - thr / 0.8, sh = [0, 0.48];
-    const lerp = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
-    const hand = p < 0.45 ? lerp([0.06, 0.22], [-0.34, 0.36], p / 0.45) : lerp([-0.34, 0.36], [0.2, 0.92], Math.min(1, (p - 0.45) / 0.4));
-    const el = [(sh[0] + hand[0]) / 2 - 0.06, (sh[1] + hand[1]) / 2 - 0.04];
+    const p = 1 - thr / NTHR, sh = [0.0, 0.47];
+    const K = [[0, [0.1, 0.24]], [0.14, [-0.3, 0.52]], [0.22, [-0.3, 0.42]], [0.33, [-0.3, 0.58]], [0.43, [-0.42, 0.76]], [NREL, [0.14, 1.0]], [0.64, [0.3, 0.92]], [0.85, [0.24, 0.98]], [1, [0.1, 0.24]]];
+    let i = 0; while (i < K.length - 2 && p > K[i + 1][0]) i++;
+    const [p0, a] = K[i], [p1, b] = K[i + 1], k = Math.min(1, Math.max(0, (p - p0) / (p1 - p0))), e = k * k * (3 - 2 * k);
+    const hand = [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e];
+    if (p > 0.64 && p < 0.85) hand[0] += Math.sin(p * 60) * 0.04; // tchauzinho
+    const el = [(sh[0] + hand[0]) / 2 - 0.07, (sh[1] + hand[1]) / 2 - 0.03];
     line([sh, el], 0.09, JERSEY.base); line([el, hand], 0.06, SKIN);
-    if (p > 0.25 && p < 0.8) { C.fillStyle = '#3bdc6a'; C.fillRect(hand[0] - 0.05, hand[1] - 0.02, 0.1, 0.09); C.fillStyle = '#ffd21f'; C.fillRect(hand[0] - 0.008, hand[1] - 0.02, 0.016, 0.09); }
-    C.fillStyle = SKIN; C.beginPath(); C.arc(hand[0], hand[1], 0.032, 0, Math.PI * 2); C.fill();
+    if (p > 0.2 && p < NREL) for (let j = 0; j < 3; j++) { // presentes na mão, do saco até o arremesso
+      const gx = hand[0] - 0.07 + j * 0.045, gy = hand[1] + 0.01 + (j % 2) * 0.04;
+      C.fillStyle = NLIGHT[j]; C.fillRect(gx, gy, 0.075, 0.075); C.fillStyle = '#ffd21f'; C.fillRect(gx + 0.03, gy, 0.015, 0.075);
+    }
+    C.fillStyle = SKIN; C.beginPath(); C.arc(hand[0], hand[1], 0.034, 0, Math.PI * 2); C.fill();
+    const n = s.nt, cam = natalCam;
+    if (n && cam) { const q = new DOMPoint(hand[0], hand[1] + 0.05).matrixTransform(C.getTransform()); n.hw = [(q.x / DPR - cam.bx) / cam.S, (cam.yc - q.y / DPR) / cam.S]; }
   }
   // saco de presentes nas costas (mesmo lugar da mochila)
   function natalSack() {
@@ -5330,87 +5427,277 @@ html.kid #fbBtn { display: none !important; }
     C.beginPath(); C.moveTo(-0.2, 0.52); C.quadraticCurveTo(-0.5, 0.5, -0.46, 0.26); C.quadraticCurveTo(-0.44, 0.06, -0.26, 0.07);
     C.quadraticCurveTo(-0.08, 0.08, -0.1, 0.3); C.quadraticCurveTo(-0.11, 0.48, -0.2, 0.52); C.closePath(); C.fill(); C.stroke();
     C.fillStyle = 'rgba(255, 255, 255, .16)'; C.beginPath(); C.ellipse(-0.36, 0.3, 0.05, 0.12, 0.2, 0, Math.PI * 2); C.fill();
-    // presentes aparecendo na boca do saco e a amarração dourada
     C.fillStyle = '#3bdc6a'; C.fillRect(-0.3, 0.5, 0.1, 0.09); C.fillStyle = '#7fd3ff'; C.fillRect(-0.21, 0.52, 0.08, 0.1);
     C.fillStyle = '#ffd21f'; C.fillRect(-0.258, 0.5, 0.016, 0.09); C.fillRect(-0.18, 0.52, 0.014, 0.1);
     line([[-0.33, 0.5], [-0.14, 0.49]], 0.022, '#ffd21f');
   }
-  // barriga do Papai Noel: só desenho, por cima da camisa (não muda peso nem centro de gravidade)
+  // barriga do Papai Noel: redonda, com cinto contornando e botões (só desenho: não muda peso nem centro de gravidade)
   function natalBelly() {
-    C.fillStyle = JERSEY.base; C.strokeStyle = '#7a0a14'; C.lineWidth = 0.008;
-    C.beginPath(); C.ellipse(0.06, 0.21, 0.13, 0.17, 0, 0, Math.PI * 2); C.fill(); C.stroke();
-    C.fillStyle = '#16181b'; C.fillRect(-0.1, 0.12, 0.29, 0.045);
-    C.fillStyle = '#ffd21f'; C.fillRect(0.12, 0.112, 0.05, 0.06); C.fillStyle = '#16181b'; C.fillRect(0.134, 0.127, 0.022, 0.03);
-    C.fillStyle = '#f4f2ec'; C.beginPath(); C.ellipse(0.04, 0.0, 0.15, 0.035, 0, 0, Math.PI * 2); C.fill();
+    const t = performance.now() / 1000, j = 1 + Math.sin(t * 9) * 0.015;
+    const cx = 0.085, cy = 0.21, rx = 0.17 * j, ry = 0.19 / j;
+    C.save();
+    C.beginPath(); C.ellipse(cx, cy, rx, ry, -0.12, 0, Math.PI * 2);
+    C.fillStyle = JERSEY.base; C.fill(); C.strokeStyle = '#7a0a14'; C.lineWidth = 0.009; C.stroke();
+    C.clip();
+    C.fillStyle = 'rgba(0, 0, 0, .16)'; C.beginPath(); C.ellipse(cx - 0.11, cy - 0.06, 0.12, 0.19, 0, 0, Math.PI * 2); C.fill();
+    C.fillStyle = 'rgba(255, 255, 255, .16)'; C.beginPath(); C.ellipse(cx + 0.07, cy + 0.08, 0.05, 0.08, -0.5, 0, Math.PI * 2); C.fill();
+    C.restore();
+    C.strokeStyle = '#16181b'; C.lineWidth = 0.05; C.beginPath(); C.moveTo(-0.1, 0.13); C.quadraticCurveTo(0.14, 0.09, cx + rx - 0.01, 0.15); C.stroke();
+    C.fillStyle = '#ffd21f'; rrect(0.13, 0.095, 0.065, 0.07, 0.012); C.fill(); C.fillStyle = '#16181b'; C.fillRect(0.148, 0.113, 0.03, 0.034);
+    C.fillStyle = '#f4f2ec';
+    for (const by of [0.24, 0.31, 0.37]) { C.beginPath(); C.arc(cx + rx * 0.62, by, 0.013, 0, Math.PI * 2); C.fill(); }
+    C.beginPath(); C.ellipse(0.05, 0.0, 0.17, 0.04, 0, 0, Math.PI * 2); C.fill();
   }
-  // gorro, barba branca e óculos escuros (quadro da cabeça: +x pra frente, y pra cima)
+  // gorro de Papai Noel no quadro de uma cabeça de raio r (origem no centro, +x pra frente, y pra cima): copa e ponta num
+  // desenho só, barra branca por cima da base (encosta na cabeça) e pompom no fim da ponta: sem fresta entre as partes
+  function gorro(r, b = 0.28, sway = 0) {
+    const yb = (b + 0.42) * r, tx = -1.75 * r, ty = yb + (0.25 + sway) * r;
+    C.fillStyle = '#c8102e';
+    C.beginPath(); C.moveTo(1.0 * r, yb - 0.1 * r);
+    C.quadraticCurveTo(0.95 * r, yb + 1.0 * r, -0.1 * r, yb + 1.05 * r);
+    C.quadraticCurveTo(-1.15 * r, yb + 1.0 * r, tx, ty);
+    C.quadraticCurveTo(-1.2 * r, yb + 0.5 * r, -0.85 * r, yb + 0.35 * r);
+    C.lineTo(-1.0 * r, yb - 0.1 * r); C.closePath(); C.fill();
+    C.fillStyle = 'rgba(0, 0, 0, .18)'; C.beginPath(); C.moveTo(-0.1 * r, yb + 1.05 * r); C.quadraticCurveTo(-1.15 * r, yb + 1.0 * r, tx, ty);
+    C.quadraticCurveTo(-0.95 * r, yb + 0.78 * r, -0.15 * r, yb + 0.82 * r); C.closePath(); C.fill();
+    C.fillStyle = '#f4f2ec'; rrect(-1.2 * r, b * r, 2.4 * r, 0.42 * r, 0.21 * r); C.fill();
+    C.beginPath(); C.arc(tx, ty, 0.3 * r, 0, Math.PI * 2); C.fill();
+  }
+  // galhada de rena vista de lado (cabeça de raio r): a base nasce dentro da cabeça; o chifre de trás é mais escuro
+  function chifres(r, k = 1) {
+    for (const [bx, col] of [[-0.25, '#7d5230'], [0.15, '#b07a45']]) {
+      const b = [bx * r, 0.85 * r], top = [b[0] - 0.5 * r, b[1] + 1.3 * r * k];
+      line([b, [b[0] - 0.12 * r, b[1] + 0.65 * r * k], top], 0.17 * r, col);
+      line([[b[0] - 0.1 * r, b[1] + 0.5 * r * k], [b[0] + 0.32 * r, b[1] + 1.0 * r * k]], 0.14 * r, col);
+      line([[b[0] - 0.3 * r, b[1] + 1.0 * r * k], [b[0] - 0.75 * r, b[1] + 1.12 * r * k]], 0.12 * r, col);
+    }
+  }
+  // tiara de rena vista de frente (crianças)
+  function chifresFrente(r) {
+    C.strokeStyle = '#5a3a20'; C.lineWidth = 0.14 * r; C.beginPath(); C.arc(0, 0, r * 0.97, Math.PI * 0.18, Math.PI * 0.82); C.stroke();
+    for (const g of [-1, 1]) {
+      const b = [g * 0.62 * r, 0.76 * r];
+      line([b, [g * 0.85 * r, 1.45 * r], [g * 0.72 * r, 2.0 * r]], 0.16 * r, '#8b5a2b');
+      line([[g * 0.83 * r, 1.32 * r], [g * 1.25 * r, 1.62 * r]], 0.13 * r, '#8b5a2b');
+      line([[g * 0.8 * r, 1.66 * r], [g * 0.45 * r, 1.88 * r]], 0.12 * r, '#8b5a2b');
+    }
+  }
+  // touca torta de tricô (Nóias): meia cúpula, listra, barra dobrada e pompom grudado no topo
+  function touca(r, tilt, c1, c2, b = 0.3) {
+    C.save(); C.rotate(tilt);
+    const yb = b * r;
+    C.beginPath(); C.ellipse(0, yb, 1.06 * r, 0.98 * r, 0, 0, Math.PI); C.closePath(); C.fillStyle = c1; C.fill();
+    C.save(); C.clip(); C.fillStyle = c2; C.fillRect(-1.2 * r, yb + 0.45 * r, 2.4 * r, 0.16 * r); C.restore();
+    C.fillStyle = c2; rrect(-1.12 * r, yb - 0.12 * r, 2.24 * r, 0.3 * r, 0.12 * r); C.fill();
+    C.beginPath(); C.arc(0.15 * r, yb + 1.1 * r, 0.25 * r, 0, Math.PI * 2); C.fill();
+    C.restore();
+  }
+  // gorro, barba branca e óculos escuros (quadro da cabeça do piloto, raio 0,115): barba e costeleta sobem até a barra do gorro
   function natalHead() {
     C.fillStyle = '#f4f2ec';
-    C.beginPath(); C.moveTo(-0.03, 0.0); C.quadraticCurveTo(-0.05, -0.2, 0.06, -0.22); C.quadraticCurveTo(0.17, -0.2, 0.135, -0.02); C.closePath(); C.fill();
+    C.beginPath(); C.moveTo(-0.085, 0.05); C.quadraticCurveTo(-0.1, -0.12, 0.02, -0.215); C.quadraticCurveTo(0.15, -0.19, 0.135, -0.03);
+    C.lineTo(0.03, -0.02); C.lineTo(-0.02, 0.05); C.closePath(); C.fill();
     C.beginPath(); C.ellipse(0.095, -0.035, 0.05, 0.02, -0.1, 0, Math.PI * 2); C.fill(); // bigode
-    // gorro: copa vermelha caída pra trás, barra branca e pompom
-    C.fillStyle = '#c8102e';
-    C.beginPath(); C.moveTo(-0.12, 0.06); C.quadraticCurveTo(-0.08, 0.2, 0.04, 0.19); C.quadraticCurveTo(-0.12, 0.3, -0.28, 0.16);
-    C.quadraticCurveTo(-0.2, 0.18, -0.12, 0.06); C.fill();
-    C.beginPath(); C.moveTo(-0.13, 0.05); C.quadraticCurveTo(0, 0.24, 0.13, 0.06); C.closePath(); C.fill();
-    C.fillStyle = '#f4f2ec'; rrect(-0.14, 0.03, 0.28, 0.06, 0.03); C.fill();
-    C.beginPath(); C.arc(-0.28, 0.15, 0.04, 0, Math.PI * 2); C.fill();
-    // óculos escuros clássicos, sem marca
-    line([[0.03, 0.01], [-0.06, 0.02]], 0.014, '#16181b');
+    line([[0.03, 0.01], [-0.06, 0.02]], 0.014, '#16181b'); // óculos escuros clássicos, sem marca
     C.fillStyle = '#16181b'; C.beginPath(); C.moveTo(0.04, 0.03); C.lineTo(0.135, 0.03); C.lineTo(0.125, -0.03); C.lineTo(0.055, -0.03); C.closePath(); C.fill();
     C.fillStyle = 'rgba(127, 211, 255, .35)'; C.fillRect(0.06, 0.012, 0.03, 0.01);
+    gorro(0.115);
   }
-  // prédios ao fundo: telhado com neve, cordão de luz em alguns e luz colorida em algumas janelas (uns mais enfeitados que outros)
+  // fantasia do Nóia do Natal (cabeça): cara fechada, óculos espelhado do ladrão e touca torta verde com barra vermelha
+  function natalNoiaHead() {
+    line([[0.07, -0.075], [0.12, -0.085]], 0.012, '#2a2a1a');
+    C.fillStyle = '#c0c8d0'; rrect(0.02, -0.035, 0.13, 0.05, 0.012); C.fill();
+    C.fillStyle = '#7fd3ff'; C.fillRect(0.05, -0.02, 0.06, 0.016);
+    line([[0.02, -0.005], [-0.07, 0.0]], 0.012, '#c0c8d0');
+    line([[0.03, 0.04], [0.135, 0.018]], 0.022, '#2a2a1a');
+    touca(0.115, -0.3, '#1e6b3a', '#c8102e', 0.38);
+  }
+  // suéter natalino "feio" no tronco do piloto (fantasia do Nóia)
+  function natalUgly() {
+    C.save(); rrect(-0.095, -0.02, 0.19, 0.53, 0.06); C.clip();
+    C.strokeStyle = '#f4f2ec'; C.lineWidth = 0.022;
+    for (const yy of [0.12, 0.36]) { C.beginPath(); for (let i = 0; i <= 8; i++) C.lineTo(-0.1 + i * 0.025, yy + (i % 2) * 0.035); C.stroke(); }
+    C.fillStyle = '#ffd23f'; for (const [x, y] of [[-0.05, 0.25], [0.04, 0.22], [0.0, 0.29]]) { C.beginPath(); C.arc(x, y, 0.014, 0, Math.PI * 2); C.fill(); }
+    C.restore();
+  }
+  // suéter feio nos Nóias da Bravona (o tronco deles é uma linha grossa do quadril ao ombro)
+  function natalSweater(hip, sh, back) {
+    const dx = sh[0] - hip[0], dy = sh[1] - hip[1], L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, px = -uy, py = ux;
+    C.strokeStyle = '#f4f2ec'; C.lineWidth = 0.022;
+    for (const at of [0.32, 0.68]) { C.beginPath(); for (let i = 0; i <= 6; i++) { const w = -0.09 + i * 0.03, z = at * L + (i % 2 ? 0.035 : 0); C.lineTo(hip[0] + ux * z + px * w, hip[1] + uy * z + py * w); } C.stroke(); }
+    C.fillStyle = back ? '#ff3b3b' : '#3bdc6a'; const z = 0.5 * L; C.beginPath(); C.arc(hip[0] + ux * z, hip[1] + uy * z, 0.028, 0, Math.PI * 2); C.fill();
+  }
+  const NOIA_JERSEY = { name: 'Suéter do Nóia', base: '#1e6b3a', trim: '#c8102e', ugly: true };
+  function natalNoiaBike(x, y, S) {
+    const keep = [JERSEY, SHORTS, SKIN, BAG];
+    JERSEY = NOIA_JERSEY; SHORTS = '#2a2f3a'; SKIN = '#9aa35c'; BAG = LOOKS.bag.opts.saco || BAG; natalNoiaOn = true;
+    try { drawBike(x, y, S); } finally { [JERSEY, SHORTS, SKIN, BAG] = keep; natalNoiaOn = false; }
+  }
+  // Motorizada Rudolph: chifres presos no guidão e nariz vermelho no farol; ancoragem ajustada por modelo:
+  // [dx guidão, dy guidão, dx farol, dy farol] somados à mão do piloto (G.hand), que fica no guidão em todos os modelos
+  const RUDA = { caicara: [-0.02, 0.03, 0.48, -0.1], monark: [-0.02, 0.03, 0.24, -0.12], xr: [-0.04, 0.03, 0.17, -0.12], bikelete: [-0.03, 0.03, 0.11, -0.14],
+    bruno: [-0.04, 0.03, 0.23, -0.18], pop2: [-0.04, 0.03, 0.25, -0.13], gs: [-0.04, 0.03, 0.35, -0.12] }; // farol medido nas capturas de cada modelo
+  function natalRudBike(x, y, S) {
+    natalRudOn = true;
+    try { drawBike(x, y, S); } finally { natalRudOn = false; }
+    const G = GEO[MODEL] || GEO.monark, RB = G.rv || R;
+    C.save(); C.translate(x, y + (R - RB) * S); C.rotate(-s.th); C.scale(S, -S); C.lineCap = 'round';
+    natalRudolph(G, performance.now() / 1000);
+    C.restore();
+  }
+  function natalRudolph(G, t) {
+    const a = RUDA[MODEL] || RUDA.monark, h = G.hand, r = 0.17;
+    C.save(); C.translate(h[0] + a[0], h[1] + a[1] - 0.85 * r); chifres(r, 1.1); C.restore();
+    C.fillStyle = '#26282c'; C.fillRect(h[0] + a[0] - 0.05, h[1] + a[1] - 0.02, 0.1, 0.04); // braçadeira
+    const k = 0.5 + 0.5 * Math.sin(t * Math.PI * 2), nx = h[0] + a[2], ny = h[1] + a[3];
+    C.fillStyle = `rgba(255, 60, 60, ${0.15 + 0.2 * k})`; C.beginPath(); C.arc(nx, ny, 0.085 + 0.02 * k, 0, Math.PI * 2); C.fill();
+    C.fillStyle = '#e01b24'; C.beginPath(); C.arc(nx, ny, 0.055, 0, Math.PI * 2); C.fill();
+    C.fillStyle = 'rgba(255, 255, 255, .6)'; C.beginPath(); C.arc(nx + 0.015, ny + 0.018, 0.014, 0, Math.PI * 2); C.fill();
+  }
+  // caramelos: gorro (o da pastelaria), chifres (os da perseguição) ou Rudolph (skin), no quadro da cabeça do drawDog
+  function natalDogAcc(d, sk, t) {
+    const a = d.nacc || (sk === 'rudolph' ? 'rudolph' : d === s.dog ? 'gorro' : s.pack.dogs.includes(d) ? 'chifre' : '');
+    if (a === 'gorro') gorro(0.1, 0.3);
+    else if (a === 'chifre' || a === 'rudolph') chifres(0.1);
+    if (a === 'rudolph') { // nariz vermelho pulsando devagar (1 vez por segundo, sem piscar)
+      const k = 0.5 + 0.5 * Math.sin(t * Math.PI * 2);
+      C.fillStyle = `rgba(255, 60, 60, ${0.18 + 0.22 * k})`; C.beginPath(); C.arc(0.175, -0.02, 0.05 + 0.015 * k, 0, Math.PI * 2); C.fill();
+      C.fillStyle = '#e01b24'; C.beginPath(); C.arc(0.175, -0.02, 0.03, 0, Math.PI * 2); C.fill();
+      C.fillStyle = 'rgba(255, 255, 255, .6)'; C.beginPath(); C.arc(0.183, -0.008, 0.008, 0, Math.PI * 2); C.fill();
+    }
+  }
+  // arreio de trenó do Caramelo Rudolph (no quadro do corpo): peitoral, cilha e sininhos dourados
+  function natalHarness(cy, ry, rx) {
+    C.save(); C.beginPath(); C.ellipse(0, cy, rx, ry, 0, 0, Math.PI * 2); C.clip();
+    C.fillStyle = '#b3121f'; C.fillRect(0.13, cy - ry, 0.05, ry * 2); C.fillRect(-0.1, cy - ry, 0.045, ry * 2);
+    C.fillRect(-0.1, cy + ry * 0.35, 0.28, 0.028);
+    C.restore();
+    C.fillStyle = '#ffd21f';
+    for (const bx of [0.155, -0.078]) { C.beginPath(); C.arc(bx, cy - ry + 0.005, 0.022, 0, Math.PI * 2); C.fill(); }
+    C.strokeStyle = '#ffd21f'; C.lineWidth = 0.012; C.beginPath(); C.arc(0.03, cy + ry + 0.012, 0.022, 0, Math.PI * 2); C.stroke();
+  }
+  // desafios decorados (só desenho: nenhum muda posição, tamanho ou colisão)
+  function natalVT(t) { // viatura: pisca-pisca no teto em verde e branco quente (longe do vermelho e azul do giroflex)
+    const x0 = -3.42, x1 = -1.5, y = 1.6, n = 14;
+    const P = i => { const u = i / n; return [x0 + (x1 - x0) * u, y - Math.abs(Math.sin(u * Math.PI * 3)) * 0.07]; };
+    C.strokeStyle = '#1c2a22'; C.lineWidth = 0.012; C.beginPath();
+    for (let i = 0; i <= n; i++) C.lineTo(...P(i));
+    C.stroke();
+    for (let i = 0; i <= n; i++) {
+      const [x, yy] = P(i), on = Math.sin(t * 2.4 + i * 1.3) > -0.3;
+      C.fillStyle = i % 2 ? '#ffe9b0' : '#3bdc6a'; C.globalAlpha = on ? 1 : 0.35;
+      C.beginPath(); C.arc(x, yy - 0.02, 0.032, 0, Math.PI * 2); C.fill();
+    }
+    C.globalAlpha = 1;
+  }
+  function natalUno(t) { // Uno: chifre de rena preso na janela e nariz vermelho na grade
+    C.save(); C.translate(-1.95, 1.3 - 0.85 * 0.24); chifres(0.24, 1.1); C.restore();
+    C.fillStyle = '#26282c'; C.fillRect(-2.02, 1.27, 0.12, 0.06);
+    const k = 0.5 + 0.5 * Math.sin(t * Math.PI * 2);
+    C.fillStyle = `rgba(255, 60, 60, ${0.15 + 0.2 * k})`; C.beginPath(); C.arc(0.03, 0.58, 0.12 + 0.02 * k, 0, Math.PI * 2); C.fill();
+    C.fillStyle = '#e01b24'; C.beginPath(); C.arc(0.03, 0.58, 0.075, 0, Math.PI * 2); C.fill();
+    C.fillStyle = 'rgba(255, 255, 255, .6)'; C.beginPath(); C.arc(0.05, 0.605, 0.02, 0, Math.PI * 2); C.fill();
+  }
+  function natalKiteLine(ax, ay, kx, ky, S, t) { // pisca-pisca na linha da pipa (a linha e o brilho do cerol continuam por cima)
+    const len = Math.hypot(kx - ax, ky - ay), n = Math.max(4, Math.floor(len / (0.45 * S))), r = Math.max(1.6, 0.035 * S);
+    for (let i = 1; i < n; i++) {
+      const u = i / n; C.fillStyle = NLIGHT[i % NLIGHT.length]; C.globalAlpha = Math.sin(t * 3 + i) > -0.3 ? 0.9 : 0.3;
+      C.beginPath(); C.arc(ax + (kx - ax) * u, ay + (ky - ay) * u, r, 0, Math.PI * 2); C.fill();
+    }
+    C.globalAlpha = 1;
+  }
+  // prédios ao fundo: neve no telhado e um enfeite diferente por prédio (cordão no beiral, arcos de luz na fachada, cascata,
+  // janelas com guirlanda, festão com laços e estrela, ou nada), discreto pra não competir com os desafios da pista
   function natalSky(skyS, off, groundY) {
-    const t = performance.now() / 1000;
+    const t = performance.now() / 1000, bl = Math.max(1.5, skyS * 0.14);
+    const dot = (x, y, c, on) => { C.fillStyle = c; C.globalAlpha = on ? 0.95 : 0.28; C.beginPath(); C.arc(x, y, bl, 0, Math.PI * 2); C.fill(); };
     for (let rep = -1; rep < 3; rep++) {
       skyline.forEach((b, bi) => {
-        const bx = W * 0.5 + (b.x + rep * SKY_PERIOD - off - 40) * skyS;
-        if (bx > W || bx + b.w * skyS < 0) return;
-        const top = groundY - b.h * skyS;
-        C.fillStyle = 'rgba(236, 244, 250, .8)'; C.fillRect(bx, top - 1, b.w * skyS + 1, Math.max(2, skyS * 0.3));
-        const deco = nh(bi * 7 + 3);
-        if (deco < 0.65) {
+        const bx = W * 0.5 + (b.x + rep * SKY_PERIOD - off - 40) * skyS, bw = b.w * skyS, top = groundY - b.h * skyS;
+        if (bx > W || bx + bw < 0) return;
+        C.globalAlpha = 1; C.fillStyle = 'rgba(236, 244, 250, .8)'; C.fillRect(bx, top - 1, bw + 1, Math.max(2, skyS * 0.3));
+        const st = Math.floor(nh(bi * 7 + 3) * 6), blink = i => Math.sin(t * 2.2 + i * 1.7 + bi) > -0.3;
+        if (st === 1 || st === 4) {
           const nL = Math.max(3, Math.floor(b.w / 1.1));
-          for (let i = 0; i <= nL; i++) {
-            const k = (i + bi) % NLIGHT.length, on = Math.sin(t * 2.2 + i * 1.7 + bi) > -0.3;
-            C.fillStyle = NLIGHT[k]; C.globalAlpha = on ? 0.95 : 0.25;
-            C.beginPath(); C.arc(bx + (i / nL) * b.w * skyS, top + Math.max(3, skyS * 0.45) + Math.sin(i * 1.3) * 1.5, Math.max(1.5, skyS * 0.14), 0, Math.PI * 2); C.fill();
+          for (let i = 0; i <= nL; i++) dot(bx + (i / nL) * bw, top + Math.max(3, skyS * 0.45) + Math.sin(i * 1.3) * 1.5, NLIGHT[(i + bi) % 5], blink(i));
+        } else if (st === 2) {
+          for (const hk of [0.3, 0.58]) {
+            const y0 = top + b.h * skyS * hk, nL = Math.max(4, Math.floor(b.w / 0.8));
+            for (let i = 0; i <= nL; i++) { const u = i / nL, seg = (u * 2) % 1; dot(bx + u * bw, y0 + Math.sin(seg * Math.PI) * skyS * 0.9, NLIGHT[(i + bi + 2) % 5], blink(i + hk * 10)); }
           }
-          C.globalAlpha = 1;
+        } else if (st === 3) {
+          const nS = Math.max(3, Math.floor(b.w / 0.9));
+          for (let i = 0; i < nS; i++) {
+            const x = bx + (i + 0.5) / nS * bw, len = (1.2 + nh(bi * 31 + i) * 2.2) * skyS;
+            C.globalAlpha = 0.5; C.strokeStyle = 'rgba(220, 240, 255, .5)'; C.lineWidth = 1; C.beginPath(); C.moveTo(x, top + 2); C.lineTo(x, top + len); C.stroke();
+            for (let k = 1; k <= 3; k++) dot(x, top + len * k / 3, k % 2 ? '#f5f0d8' : '#ffffff', (Math.floor(t * 3) + i + k) % 4 !== 0);
+          }
+        } else if (st === 5) {
+          const nG = Math.max(2, Math.floor(b.w / 1.6));
+          C.globalAlpha = 0.9; C.strokeStyle = '#1e6b3a'; C.lineWidth = Math.max(2, skyS * 0.3); C.beginPath();
+          for (let i = 0; i < nG; i++) { const x0 = bx + i / nG * bw, x1 = bx + (i + 1) / nG * bw; C.moveTo(x0, top + 3); C.quadraticCurveTo((x0 + x1) / 2, top + 3 + skyS * 1.1, x1, top + 3); }
+          C.stroke();
+          C.fillStyle = '#c8102e'; for (let i = 0; i <= nG; i++) { C.beginPath(); C.arc(bx + i / nG * bw, top + 4, Math.max(2, skyS * 0.25), 0, Math.PI * 2); C.fill(); }
+          C.fillStyle = '#ffd23f'; star(bx + bw / 2, top - Math.max(4, skyS * 0.6), Math.max(3, skyS * 0.5));
         }
-        if (deco < 0.3) for (const [wx, wy] of b.wins) {
-          if (nh(bi * 131 + wx * 17 + wy) > 0.35) continue;
-          C.fillStyle = NLIGHT[(bi + wx) % NLIGHT.length]; C.globalAlpha = 0.5;
-          C.fillRect(bx + wx * skyS, groundY - wy * skyS, Math.max(2, skyS * 0.35), Math.max(2, skyS * 0.45));
-          C.globalAlpha = 1;
+        if (st === 4 || st === 2) for (const [wx, wy] of b.wins) {
+          const r = nh(bi * 131 + Math.floor(wx * 17 + wy)); if (r > 0.5) continue;
+          const x = bx + wx * skyS, y = groundY - wy * skyS, ww = Math.max(2, skyS * 0.35), wh = Math.max(2, skyS * 0.45), gr = Math.max(2, skyS * 0.2);
+          if (r < 0.25) { C.globalAlpha = 0.85; C.strokeStyle = '#2f9a4f'; C.lineWidth = Math.max(1.2, skyS * 0.1); C.beginPath(); C.arc(x + ww / 2, y + wh / 2, gr, 0, Math.PI * 2); C.stroke(); C.fillStyle = '#c8102e'; C.fillRect(x + ww / 2 - 1, y + wh / 2 + gr - 1, 2, 2); }
+          else { C.globalAlpha = 0.5; C.fillStyle = NLIGHT[(bi + Math.floor(wx)) % 5]; C.fillRect(x, y, ww, wh); }
         }
+        C.globalAlpha = 1;
       });
     }
   }
-  // poste com pisca-pisca enrolado (um sim, outro com mais luz) e uma estrelinha no braço
+  // postes: cada um com um enfeite (pisca-pisca enrolado com estrela, com sino, listrado de bengala com laço, ou com floco)
+  const line2 = (x0, y0, x1, y1, c) => { C.strokeStyle = c; C.lineWidth = 1.5; C.beginPath(); C.moveTo(x0, y0); C.lineTo(x1, y1); C.stroke(); };
+  const nRect = (x, y, w, h, r) => { C.beginPath(); C.roundRect(x, y, w, h, r); C.fill(); };
   function natalPole(x, top, groundY, S, idx) {
-    const t = performance.now() / 1000, n = nh(idx * 11) < 0.5 ? 9 : 14, y0 = groundY - 0.3 * S;
-    for (let k = 0; k < n; k++) {
-      const y = y0 - (k / n) * (y0 - top - 0.2 * S), dx = (k % 2 ? 1 : -1) * Math.max(2, S * 0.07);
-      C.fillStyle = NLIGHT[(k + idx) % NLIGHT.length]; C.globalAlpha = Math.sin(t * 3 + k * 0.9 + idx) > -0.2 ? 0.95 : 0.3;
-      C.beginPath(); C.arc(x + dx, y, Math.max(1.6, S * 0.035), 0, Math.PI * 2); C.fill();
+    const t = performance.now() / 1000, ty = Math.floor(nh(idx * 11) * 4), y0 = groundY - 0.3 * S;
+    if (ty === 2) {
+      C.lineWidth = Math.max(3, S * 0.09);
+      for (let k = 0; k < 20; k++) { const ya = y0 - (k / 20) * (y0 - top), yb = y0 - ((k + 1) / 20) * (y0 - top); C.strokeStyle = k % 2 ? '#c8102e' : '#f4f2ec'; C.beginPath(); C.moveTo(x, ya); C.lineTo(x, yb); C.stroke(); }
+    } else {
+      const n = ty === 1 ? 14 : 9;
+      for (let k = 0; k < n; k++) {
+        const y = y0 - (k / n) * (y0 - top - 0.2 * S), dx = (k % 2 ? 1 : -1) * Math.max(2, S * 0.07);
+        C.fillStyle = NLIGHT[(k + idx) % NLIGHT.length]; C.globalAlpha = Math.sin(t * 3 + k * 0.9 + idx) > -0.2 ? 0.95 : 0.3;
+        C.beginPath(); C.arc(x + dx, y, Math.max(1.6, S * 0.035), 0, Math.PI * 2); C.fill();
+      }
+      C.globalAlpha = 1;
     }
-    C.globalAlpha = 1;
-    C.fillStyle = '#ffd23f'; star(x + 0.45 * S, top - 0.05 * S, Math.max(3, S * 0.09));
+    const ox = x + 0.45 * S, oy = top - 0.05 * S, u = Math.max(3, S * 0.09);
+    if (ty === 0) { C.fillStyle = '#ffd23f'; star(ox, oy, u); }
+    else if (ty === 1) { // sino dourado pendurado no braço
+      line2(ox, oy, ox, oy + u * 0.8, '#ffd23f');
+      C.fillStyle = '#ffd23f'; C.beginPath(); C.moveTo(ox - u, oy + u * 2.2); C.quadraticCurveTo(ox - u * 0.8, oy + u * 0.8, ox, oy + u * 0.8); C.quadraticCurveTo(ox + u * 0.8, oy + u * 0.8, ox + u, oy + u * 2.2); C.closePath(); C.fill();
+      C.fillStyle = '#c8102e'; C.beginPath(); C.arc(ox, oy + u * 2.3, u * 0.25, 0, Math.PI * 2); C.fill();
+    } else if (ty === 2) { // laço vermelho no alto do poste listrado
+      C.fillStyle = '#c8102e'; C.beginPath(); C.ellipse(x - u * 0.7, top + u * 1.4, u * 0.8, u * 0.45, 0.4, 0, Math.PI * 2); C.ellipse(x + u * 0.7, top + u * 1.4, u * 0.8, u * 0.45, -0.4, 0, Math.PI * 2); C.fill();
+      C.beginPath(); C.arc(x, top + u * 1.4, u * 0.3, 0, Math.PI * 2); C.fill();
+    } else { // floco de neve
+      C.strokeStyle = '#e9f5ff'; C.lineWidth = Math.max(1.5, S * 0.02); C.beginPath();
+      for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; C.moveTo(ox - Math.cos(a) * u, oy + u + Math.sin(a) * u); C.lineTo(ox + Math.cos(a) * u, oy + u - Math.sin(a) * u); }
+      C.stroke();
+    }
   }
   function star(cx, cy, r) {
     C.beginPath();
     for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; C.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
     C.closePath(); C.fill();
   }
-  // calçada: arvorezinha com presentes entre alguns postes (sem colisão)
+  // calçada: árvores variadas entre alguns postes (pinheiro, árvore de garrafa PET e cone de pisca-pisca), sem colisão
   function natalWalk(sx, groundY, S) {
     const first = Math.floor((s.x - 30) / 16) * 16;
     for (let px = first; px < s.x + 40; px += 16) {
-      const i = px / 16; if (px < 2 || nh(i * 5 + 1) > 0.55) continue;
-      const x = sx(px + 11); if (x < -60 || x > W + 60) continue;
-      natalTree(x, groundY - 0.06 * S, S * 0.55, i);
+      const i = px / 16; if (px < 2) continue;
+      const r = nh(i * 5 + 1); if (r > 0.7) continue;
+      const x = sx(px + 9 + nh(i * 9 + 2) * 4); if (x < -60 || x > W + 60) continue;
+      const base = groundY - 0.06 * S;
+      if (r < 0.3) natalTree(x, base, S * (0.45 + nh(i * 3) * 0.2), i);
+      else if (r < 0.5) natalPet(x, base, S * 0.55, i);
+      else natalCone(x, base, S * 0.6, i);
     }
   }
   function natalTree(x, base, S, seed) {
@@ -5424,36 +5711,93 @@ html.kid #fbBtn { display: none !important; }
       C.beginPath(); C.arc(x + ww, yy, Math.max(1.5, S * 0.05), 0, Math.PI * 2); C.fill();
     }
     C.globalAlpha = 1; C.fillStyle = '#ffd23f'; star(x, base - 1.5 * S, Math.max(3, S * 0.12));
-    C.fillStyle = '#c8102e'; C.fillRect(x + 0.25 * S, base - 0.22 * S, 0.24 * S, 0.22 * S);
-    C.fillStyle = '#1d47b8'; C.fillRect(x - 0.5 * S, base - 0.18 * S, 0.22 * S, 0.18 * S);
-    C.fillStyle = '#ffd21f'; C.fillRect(x + 0.35 * S, base - 0.22 * S, 0.04 * S, 0.22 * S); C.fillRect(x - 0.41 * S, base - 0.18 * S, 0.04 * S, 0.18 * S);
+    natalPresents(x, base, S, seed);
+  }
+  function natalPresents(x, base, S, seed) {
+    [[0.25, 0.24, 0.22], [-0.5, 0.22, 0.18], [0.5, 0.16, 0.14], [-0.22, 0.16, 0.13]].forEach(([dx, w, h], i) => {
+      C.fillStyle = NLIGHT[(i + seed) % NLIGHT.length]; C.fillRect(x + dx * S, base - h * S, w * S, h * S);
+      C.fillStyle = i % 2 ? '#f4f2ec' : '#ffd21f'; C.fillRect(x + (dx + w / 2 - 0.02) * S, base - h * S, 0.04 * S, h * S); C.fillRect(x + dx * S, base - h * 0.55 * S, w * S, 0.035 * S);
+    });
+  }
+  function natalPet(x, base, S, seed) { // árvore de garrafa PET: fileiras de garrafinhas verdes com luz dentro
+    const t = performance.now() / 1000;
+    for (let row = 0; row < 6; row++) {
+      const n = 6 - row, y = base - (0.12 + row * 0.26) * S, w = n * 0.16 * S;
+      for (let i = 0; i < n; i++) {
+        const bx = x - w / 2 + (i + 0.5) * 0.16 * S;
+        C.fillStyle = row % 2 ? 'rgba(70, 180, 110, .85)' : 'rgba(40, 150, 90, .85)'; nRect(bx - 0.06 * S, y - 0.24 * S, 0.12 * S, 0.24 * S, 0.04 * S);
+        C.fillStyle = '#e9f5ff'; C.fillRect(bx - 0.025 * S, y - 0.29 * S, 0.05 * S, 0.05 * S);
+        C.fillStyle = NLIGHT[(row + i + seed) % 5]; C.globalAlpha = Math.sin(t * 2 + row + i) > -0.3 ? 0.9 : 0.3;
+        C.beginPath(); C.arc(bx, y - 0.12 * S, Math.max(1.5, S * 0.035), 0, Math.PI * 2); C.fill(); C.globalAlpha = 1;
+      }
+    }
+    C.fillStyle = '#ffd23f'; star(x, base - 1.75 * S, Math.max(3, S * 0.12));
+  }
+  function natalCone(x, base, S, seed) { // pinheirinho de pisca-pisca (cone de fios de luz, como nas praças)
+    const t = performance.now() / 1000, topY = base - 1.9 * S, n = 7;
+    C.strokeStyle = 'rgba(200, 230, 210, .35)'; C.lineWidth = 1; C.beginPath();
+    for (let i = 0; i <= n; i++) { C.moveTo(x, topY); C.lineTo(x - 0.6 * S + (i / n) * 1.2 * S, base); }
+    C.stroke();
+    for (let i = 0; i <= n; i++) for (let k = 1; k <= 5; k++) {
+      const u = k / 5.5; C.fillStyle = (i + k + seed) % 3 ? '#fff3c4' : '#3bdc6a'; C.globalAlpha = Math.sin(t * 3 + i * 1.3 + k) > -0.4 ? 0.95 : 0.3;
+      C.beginPath(); C.arc(x + (-0.6 * S + (i / n) * 1.2 * S) * u, topY + (base - topY) * u, Math.max(1.4, S * 0.03), 0, Math.PI * 2); C.fill();
+    }
+    C.globalAlpha = 1; C.fillStyle = '#ffd23f'; star(x, topY, Math.max(3, S * 0.12));
   }
   // pastelaria enfeitada pelo próprio Agenor + Agenor de Papai Noel na porta + grupos das entregas na calçada
   function natalScene(sxG, sx, sy, groundY, S, t) {
+    natalCam = { bx: sx(s.x), yc: sy(0), S };
     if (sxG(0.8) + 0.4 * S >= 0) {
       const fy = h => groundY - h * S;
-      // cordão de luz no alto da parede e cascata pendurada no toldo
-      for (let wx = -8.8, i = 0; wx < 0.7; wx += 0.32, i++) {
+      for (let wx = -8.8, i = 0; wx < 0.7; wx += 0.32, i++) { // cordão de luz no alto da parede
         const x = sxG(wx); if (x < -10 || x > W + 10) continue;
         C.fillStyle = NLIGHT[i % NLIGHT.length]; C.globalAlpha = Math.sin(t * 2.6 + i * 1.1) > -0.25 ? 1 : 0.3;
         C.beginPath(); C.arc(x, fy(3.28) + Math.sin(i * 1.9) * 0.03 * S, Math.max(2, 0.045 * S), 0, Math.PI * 2); C.fill();
       }
-      for (let wx = -4.45, i = 0; wx < -0.5; wx += 0.18, i++) {
-        const x = sxG(wx), len = (0.18 + nh(i * 3) * 0.3) * S;
-        C.globalAlpha = 0.85; C.strokeStyle = 'rgba(220, 240, 255, .55)'; C.lineWidth = 1;
-        C.beginPath(); C.moveTo(x, fy(2.3)); C.lineTo(x, fy(2.3) + len); C.stroke();
-        C.fillStyle = (Math.floor(t * 3) + i) % 4 ? '#f5f0d8' : '#ffffff';
-        C.beginPath(); C.arc(x, fy(2.3) + len, Math.max(1.5, 0.03 * S), 0, Math.PI * 2); C.fill();
+      C.globalAlpha = 1;
+      // pisca-pisca acompanhando o toldo (mesmas medidas dele: começa em -4,5 m, 17 gomos de 0,25 m): fio na barra de cima
+      // e outro descendo em cada recorte de baixo, com uma lâmpada no fundo de cada gomo e um pingente de cascata
+      const T0 = -4.5, GW = 0.25, NG = 17, bot = 2.175;
+      C.strokeStyle = '#1c2a22'; C.lineWidth = Math.max(1, 0.015 * S);
+      C.beginPath(); C.moveTo(sxG(T0), fy(2.75)); C.lineTo(sxG(T0 + NG * GW), fy(2.75)); C.stroke();
+      C.beginPath(); C.moveTo(sxG(T0 + GW / 2), fy(bot));
+      for (let i = 1; i < NG; i++) C.quadraticCurveTo(sxG(T0 + i * GW), fy(2.33), sxG(T0 + GW / 2 + i * GW), fy(bot));
+      C.stroke();
+      for (let i = 0; i <= NG; i++) {
+        C.fillStyle = NLIGHT[(i + 2) % NLIGHT.length]; C.globalAlpha = Math.sin(t * 2.2 + i * 1.4) > -0.25 ? 1 : 0.3;
+        C.beginPath(); C.arc(sxG(T0 + i * GW), fy(2.75), Math.max(2, 0.04 * S), 0, Math.PI * 2); C.fill();
+      }
+      for (let i = 0; i < NG; i++) {
+        const x = sxG(T0 + GW / 2 + i * GW), y = fy(bot), len = (0.12 + nh(i * 3) * 0.28) * S;
+        C.globalAlpha = Math.sin(t * 2.6 + i * 0.9) > -0.25 ? 1 : 0.3; C.fillStyle = NLIGHT[i % NLIGHT.length];
+        C.beginPath(); C.arc(x, y + 0.03 * S, Math.max(2, 0.045 * S), 0, Math.PI * 2); C.fill();
+        C.globalAlpha = 0.8; C.strokeStyle = 'rgba(220, 240, 255, .55)'; C.lineWidth = 1; C.beginPath(); C.moveTo(x, y + 0.06 * S); C.lineTo(x, y + 0.06 * S + len); C.stroke();
+        C.fillStyle = (Math.floor(t * 3) + i) % 4 ? '#f5f0d8' : '#ffffff'; C.beginPath(); C.arc(x, y + 0.06 * S + len, Math.max(1.5, 0.03 * S), 0, Math.PI * 2); C.fill();
       }
       C.globalAlpha = 1;
-      // guirlanda na parede
-      const gx = sxG(-6.3), gy = fy(2.0);
-      C.strokeStyle = '#1e6b3a'; C.lineWidth = Math.max(4, 0.12 * S); C.beginPath(); C.arc(gx, gy, 0.32 * S, 0, Math.PI * 2); C.stroke();
-      for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; C.fillStyle = k % 2 ? '#c8102e' : '#ffd23f'; C.beginPath(); C.arc(gx + Math.cos(a) * 0.32 * S, gy + Math.sin(a) * 0.32 * S, Math.max(1.5, 0.04 * S), 0, Math.PI * 2); C.fill(); }
-      C.fillStyle = '#c8102e'; C.beginPath(); C.moveTo(gx, gy + 0.3 * S); C.lineTo(gx - 0.16 * S, gy + 0.45 * S); C.lineTo(gx + 0.16 * S, gy + 0.45 * S); C.closePath(); C.fill();
-      // árvore grande ao lado da porta, com presentes
+      // guirlanda grande na parede: folhagem em tufos, bolinhas e laço vermelho com fitas
+      const gx = sxG(-6.6), gy = fy(2.05), gr = 0.5 * S, tuf = Math.max(3, 0.12 * S);
+      for (let k = 0; k < 30; k++) { const a = k / 30 * Math.PI * 2, rr = gr + (k % 2 ? 0.04 : -0.04) * S; C.fillStyle = k % 3 ? '#1e6b3a' : '#2f8a4c'; C.beginPath(); C.arc(gx + Math.cos(a) * rr, gy + Math.sin(a) * rr, tuf, 0, Math.PI * 2); C.fill(); }
+      for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 + 0.3; C.fillStyle = ['#c8102e', '#ffd23f', '#7fd3ff', '#f4f2ec', '#8a4a20'][k % 5]; C.beginPath(); C.arc(gx + Math.cos(a) * gr, gy + Math.sin(a) * gr, Math.max(2, 0.05 * S), 0, Math.PI * 2); C.fill(); }
+      const bw = 0.17 * S, by = gy + gr;
+      C.fillStyle = '#c8102e';
+      C.beginPath(); C.moveTo(gx - 0.04 * S, by); C.lineTo(gx - 0.2 * S, by + 0.32 * S); C.lineTo(gx - 0.08 * S, by + 0.28 * S); C.closePath(); C.fill();
+      C.beginPath(); C.moveTo(gx + 0.04 * S, by); C.lineTo(gx + 0.2 * S, by + 0.32 * S); C.lineTo(gx + 0.08 * S, by + 0.28 * S); C.closePath(); C.fill();
+      C.beginPath(); C.ellipse(gx - bw * 0.75, by - 0.02 * S, bw * 0.8, bw * 0.5, -0.35, 0, Math.PI * 2); C.ellipse(gx + bw * 0.75, by - 0.02 * S, bw * 0.8, bw * 0.5, 0.35, 0, Math.PI * 2); C.fill();
+      C.fillStyle = '#8f0b1f'; C.beginPath(); C.arc(gx, by, 0.07 * S, 0, Math.PI * 2); C.fill();
+      // placa "FELIZ NATAL" na parede da direita, pendurada, com lampadinhas em cima
+      const pa = sxG(-0.5), pb = sxG(0.68), pt = fy(2.62), pbt = fy(2.18);
+      line2(pa + 0.15 * S, fy(2.9), pa + 0.15 * S, pt, '#d9d2c0'); line2(pb - 0.15 * S, fy(2.9), pb - 0.15 * S, pt, '#d9d2c0');
+      C.fillStyle = '#1e6b3a'; nRect(pa, pt, pb - pa, pbt - pt, 0.06 * S);
+      C.strokeStyle = '#ffd23f'; C.lineWidth = Math.max(1.5, 0.025 * S); C.beginPath(); C.roundRect(pa + 0.04 * S, pt + 0.04 * S, pb - pa - 0.08 * S, pbt - pt - 0.08 * S, 0.04 * S); C.stroke();
+      let fz = Math.round(0.18 * S); C.font = `${fz}px "Bowlby One", "Arial Black", sans-serif`;
+      const tw = C.measureText('FELIZ NATAL').width; if (tw > (pb - pa) * 0.86) { fz = Math.floor(fz * (pb - pa) * 0.86 / tw); C.font = `${fz}px "Bowlby One", "Arial Black", sans-serif`; }
+      C.fillStyle = '#ffd23f'; C.textAlign = 'center'; C.textBaseline = 'middle'; C.fillText('FELIZ NATAL', (pa + pb) / 2, (pt + pbt) / 2 + 1);
+      for (let i = 0; i < 8; i++) { C.fillStyle = NLIGHT[i % 5]; C.globalAlpha = (Math.floor(t * 3) + i) % 2 ? 1 : 0.35; C.beginPath(); C.arc(pa + (i + 0.5) / 8 * (pb - pa), pt, Math.max(1.6, 0.03 * S), 0, Math.PI * 2); C.fill(); }
+      C.globalAlpha = 1;
+      // árvore grande ao lado da janela e outra perto do Agenor, com presentes
       natalTree(sxG(-5.1), sy(0), S * 1.15, 3);
-      // Agenor de Papai Noel na porta: no lobby segura o saco pra entregar; depois acena pra quem saiu
+      natalTree(sxG(-2.15), sy(0), S * 0.95, 5);
       natalAgenor(sxG(-1.3), sy(0), S, t, s.mode === 'ready');
     }
     const n = s.nt; if (!n) return;
@@ -5464,12 +5808,10 @@ html.kid #fbBtn { display: none !important; }
     const skin = '#c68642';
     line([[-0.08, 0.05], [-0.08, 0.72]], 0.15, '#7a0f14'); line([[0.08, 0.05], [0.08, 0.72]], 0.15, '#7a0f14');
     line([[-0.16, 0.04], [-0.02, 0.04]], 0.09, '#16181b'); line([[0.0, 0.04], [0.17, 0.04]], 0.09, '#16181b');
-    // casaco, barriga, cinto e barra branca
     C.fillStyle = '#c8102e'; rrect(-0.24, 0.7, 0.46, 0.78, 0.12); C.fill();
     C.beginPath(); C.ellipse(0.12, 1.02, 0.22, 0.3, 0, 0, Math.PI * 2); C.fill();
     C.fillStyle = '#f4f2ec'; rrect(-0.26, 0.66, 0.6, 0.1, 0.05); C.fill(); C.fillRect(0.05, 0.72, 0.07, 0.74);
     C.fillStyle = '#16181b'; C.fillRect(-0.25, 0.97, 0.6, 0.08); C.fillStyle = '#ffd21f'; C.fillRect(0.12, 0.955, 0.1, 0.11);
-    // braços: um segura o saco (lobby) ou acena (depois que o piloto saiu)
     const wave = Math.sin(t * 6) * 0.12;
     line([[0.18, 1.38], [0.38, 1.12], segura ? [0.46, 0.86] : [0.42 + wave, 1.72]], 0.12, '#c8102e');
     C.fillStyle = skin; C.beginPath(); C.arc(segura ? 0.46 : 0.42 + wave, segura ? 0.84 : 1.76, 0.055, 0, Math.PI * 2); C.fill();
@@ -5479,60 +5821,82 @@ html.kid #fbBtn { display: none !important; }
       line([[0.44, 0.82], [0.58, 0.82]], 0.04, '#ffd21f');
       C.fillStyle = '#3bdc6a'; C.fillRect(0.44, 0.83, 0.1, 0.08);
     }
-    // cabeça: rosto, barba e bigode brancos, sobrancelha grossa e gorro
+    // cabeça: rosto, barba e bigode brancos, sobrancelha grossa logo abaixo da barra do gorro
     C.fillStyle = skin; C.beginPath(); C.arc(0.02, 1.64, 0.15, 0, Math.PI * 2); C.fill();
     C.fillStyle = '#f4f2ec';
     C.beginPath(); C.moveTo(-0.13, 1.62); C.quadraticCurveTo(-0.14, 1.32, 0.04, 1.3); C.quadraticCurveTo(0.2, 1.32, 0.17, 1.6); C.quadraticCurveTo(0.03, 1.52, -0.13, 1.62); C.fill();
+    C.fillRect(-0.135, 1.6, 0.05, 0.12); // costeleta branca emendando a barba na barra do gorro
     C.beginPath(); C.ellipse(0.05, 1.58, 0.1, 0.035, 0, 0, Math.PI * 2); C.fill();
-    C.fillStyle = '#16181b'; C.beginPath(); C.arc(0.07, 1.68, 0.016, 0, Math.PI * 2); C.fill();
-    line([[0.03, 1.72], [0.11, 1.73]], 0.025, '#3a2a1e');
+    C.fillStyle = '#16181b'; C.beginPath(); C.arc(0.07, 1.67, 0.016, 0, Math.PI * 2); C.fill();
+    line([[0.03, 1.705], [0.11, 1.712]], 0.025, '#3a2a1e');
     C.fillStyle = '#b8643a'; C.beginPath(); C.arc(0.13, 1.63, 0.03, 0, Math.PI * 2); C.fill();
-    C.fillStyle = '#c8102e';
-    C.beginPath(); C.moveTo(-0.15, 1.72); C.quadraticCurveTo(0.0, 1.98, 0.16, 1.74); C.closePath(); C.fill();
-    C.beginPath(); C.moveTo(-0.1, 1.86); C.quadraticCurveTo(-0.25, 1.98, -0.32, 1.78); C.lineTo(-0.2, 1.8); C.closePath(); C.fill();
-    C.fillStyle = '#f4f2ec'; rrect(-0.17, 1.7, 0.35, 0.07, 0.035); C.fill();
-    C.beginPath(); C.arc(-0.32, 1.76, 0.05, 0, Math.PI * 2); C.fill();
+    C.save(); C.translate(0.02, 1.64); gorro(0.15, 0.5); C.restore();
     C.restore();
   }
-  // grupo de crianças e caramelos sentados (de gorrinho, parados: não são os caramelos da perseguição)
+  // criança de frente (pés na origem, y pra cima): cabeça grande e pernas curtas, como criança de verdade
+  // st: 0 acenando pra moto que chega, 1 braços pra cima esperando o presente, 2 comemorando (com o presente, se pegou)
+  function natalKid(k, x, y, S, t, st, i, gift) {
+    C.save(); C.translate(x, y); C.scale(S, -S); C.lineCap = 'round';
+    const H = k.hh, hip = H * 0.44, sh = H * 0.76, hr = H * 0.105, hy = H - hr, lw = H * 0.07;
+    line([[-0.05, hip], [-0.055, 0.05]], lw, k.skin); line([[0.05, hip], [0.055, 0.05]], lw, k.skin);
+    C.fillStyle = '#f4f2ec'; rrect(-0.12, 0, 0.1, 0.055, 0.025); C.fill(); rrect(0.02, 0, 0.1, 0.055, 0.025); C.fill();
+    C.fillStyle = k.pants; rrect(-0.1, hip - 0.15, 0.2, 0.19, 0.04); C.fill();
+    C.fillStyle = k.shirt; rrect(-0.11, hip - 0.02, 0.22, sh - hip + 0.06, 0.06); C.fill();
+    const L0 = [-0.095, sh - 0.02], R0 = [0.095, sh - 0.02];
+    let hl, hr2;
+    if (st === 0) { const w = Math.sin(t * 7 + i) * 0.07; hl = [-0.15, hip + 0.04]; hr2 = [0.2 + w, sh + 0.24]; }
+    else { const w = st === 2 ? Math.sin(t * 10 + i) * 0.03 : 0; hl = [-0.08 + w, H + 0.07]; hr2 = [0.08 - w, H + 0.07]; }
+    const arm = (a, b, out) => line([a, [(a[0] + b[0]) / 2 + out, (a[1] + b[1]) / 2], b], H * 0.05, k.skin);
+    arm(L0, hl, -0.05); arm(R0, hr2, 0.05);
+    C.fillStyle = k.skin; for (const p of [hl, hr2]) { C.beginPath(); C.arc(p[0], p[1], H * 0.03, 0, Math.PI * 2); C.fill(); }
+    C.fillStyle = k.skin; C.beginPath(); C.arc(0, hy, hr, 0, Math.PI * 2); C.fill();
+    C.fillStyle = k.hair; C.beginPath(); C.arc(0, hy + hr * 0.1, hr * 1.04, Math.PI * 0.05, Math.PI * 0.95); C.fill();
+    if (k.long) { C.fillRect(-hr * 1.02, hy - hr * 0.9, hr * 0.32, hr); C.fillRect(hr * 0.7, hy - hr * 0.9, hr * 0.32, hr); }
+    C.fillStyle = '#16181b'; for (const ex of [-0.38, 0.38]) { C.beginPath(); C.arc(ex * hr, hy - 0.05 * hr, hr * 0.11, 0, Math.PI * 2); C.fill(); }
+    C.fillStyle = 'rgba(255, 120, 120, .35)'; for (const ex of [-0.6, 0.6]) { C.beginPath(); C.arc(ex * hr, hy - 0.35 * hr, hr * 0.15, 0, Math.PI * 2); C.fill(); }
+    C.strokeStyle = '#16181b'; C.lineWidth = hr * 0.1; C.beginPath();
+    if (st) C.arc(0, hy - 0.3 * hr, hr * 0.32, Math.PI * 1.1, Math.PI * 1.9); else C.arc(0, hy - 0.42 * hr, hr * 0.18, Math.PI * 1.15, Math.PI * 1.85);
+    C.stroke();
+    C.save(); C.translate(0, hy);
+    if (k.acc === 'gorro') { if (i % 2) C.scale(-1, 1); gorro(hr, 0.3); }
+    else if (k.acc === 'chifre') chifresFrente(hr);
+    C.restore();
+    if (gift) { // segura o presente no alto, entre as mãos
+      const z = gift.sz, gy = H + 0.1;
+      C.fillStyle = gift.col; C.fillRect(-z / 2, gy - z / 2, z, z);
+      C.fillStyle = gift.rib; C.fillRect(-z * 0.08, gy - z / 2, z * 0.16, z); C.fillRect(-z / 2, gy - z * 0.08, z, z * 0.16);
+    }
+    C.restore();
+  }
+  // grupo de crianças e caramelos na calçada, atrás da pista (sem colisão). Os caramelos são o caramelo original do jogo
+  // (drawDog: mesmo desenho e animação), com gorro ou chifres, parados; comemoram pulando, abanando o rabo e latindo
   function natalGroup(sx, sy, S, g, t) {
     const x0 = sx(g.x); if (x0 < -3 * S || x0 > W + 3 * S) return;
-    const nk = 2 + Math.floor(nh(g.seq * 3) * 2), joy = g.joy > 0;
-    for (let i = 0; i < nk; i++) {
-      const kx = g.x - 1.0 + i * 0.75, hop = joy ? Math.abs(Math.sin(t * 9 + i)) * 0.1 : 0;
-      C.save(); C.translate(sx(kx), sy(0.5 + hop)); C.scale(S * 0.8, -S * 0.8); C.lineCap = 'round';
-      const skin = NSKIN[(g.seq + i) % NSKIN.length], shirt = NSHIRT[(g.seq * 2 + i) % NSHIRT.length];
-      line([[-0.06, 0], [-0.05, 0.38]], 0.07, '#2c3d6b'); line([[0.06, 0], [0.05, 0.38]], 0.07, '#2c3d6b');
-      C.fillStyle = shirt; rrect(-0.12, 0.36, 0.24, 0.36, 0.06); C.fill();
-      const up = joy ? 0.95 : 0.45, sw = joy ? Math.sin(t * 10 + i) * 0.06 : 0;
-      line([[-0.1, 0.68], [-0.22 + sw, up]], 0.06, skin); line([[0.1, 0.68], [0.22 - sw, up]], 0.06, skin);
-      C.fillStyle = skin; C.beginPath(); C.arc(0, 0.84, 0.12, 0, Math.PI * 2); C.fill();
-      C.fillStyle = '#16181b'; C.beginPath(); C.arc(0.05, 0.86, 0.014, 0, Math.PI * 2); C.fill();
-      if (joy) { C.strokeStyle = '#16181b'; C.lineWidth = 0.014; C.beginPath(); C.arc(0.04, 0.82, 0.035, Math.PI * 1.1, Math.PI * 1.9); C.stroke(); }
-      C.restore();
-    }
-    // caramelo sentado de gorrinho, rabo abanando quando ganha presente
-    const dx = g.x + 1.3;
-    C.save(); C.translate(sx(dx), sy(0.5)); C.scale(S * 0.8, -S * 0.8);
-    C.fillStyle = '#d9a441'; C.beginPath(); C.ellipse(0, 0.2, 0.2, 0.18, 0, 0, Math.PI * 2); C.fill();
-    C.beginPath(); C.ellipse(0.14, 0.42, 0.11, 0.1, 0, 0, Math.PI * 2); C.fill();
-    C.fillStyle = '#a8762a'; C.beginPath(); C.ellipse(0.07, 0.48, 0.04, 0.07, 0.5, 0, Math.PI * 2); C.fill();
-    C.fillStyle = '#16181b'; C.beginPath(); C.arc(0.2, 0.44, 0.014, 0, Math.PI * 2); C.fill(); C.beginPath(); C.arc(0.25, 0.4, 0.02, 0, Math.PI * 2); C.fill();
-    const wag = joy ? Math.sin(t * 18) * 0.25 : 0.1;
-    line([[-0.18, 0.18], [-0.32, 0.3 + wag]], 0.04, '#d9a441');
-    C.fillStyle = '#c8102e'; C.beginPath(); C.moveTo(0.06, 0.5); C.lineTo(0.22, 0.5); C.lineTo(0.08, 0.66); C.closePath(); C.fill();
-    C.fillStyle = '#f4f2ec'; C.fillRect(0.05, 0.48, 0.18, 0.035); C.beginPath(); C.arc(0.08, 0.66, 0.025, 0, Math.PI * 2); C.fill();
-    C.restore();
+    const kids = natalKids(g), n = s.nt, joy = g.joy > 0;
+    const wait = !joy && n.thr > 0 && n.gifts.some(p => p.g === g.seq && !p.land);
+    if (!g.dogs) g.dogs = [0, 1].map(j => ({ x: g.x + (j ? 1.45 : 0.6), v: 0, dir: -1, state: j ? 'lie' : 'stop', t: 0, bark: 0, say: 0, leg: j * 2,
+      Y: PACK_FUR[(g.seq + j) % 3][0], Yd: PACK_FUR[(g.seq + j) % 3][1], nacc: (g.seq + j) % 2 ? 'chifre' : 'gorro' }));
+    const DS = S * 0.9;
+    g.dogs.forEach((d, j) => {
+      const hop = joy ? Math.abs(Math.sin(t * 8 + j * 2)) * 0.18 : 0, base = sy(0.5 + hop);
+      d.state = joy || j === 0 ? 'stop' : 'lie'; d.say = joy && Math.sin(t * 5 + j * 2) > 0.2 ? 1 : 0;
+      drawDog(sx, wy => base - wy * DS, DS, t, d);
+    });
+    kids.forEach((k, i) => {
+      const hop = joy ? Math.abs(Math.sin(t * 9 + i * 1.3)) * 0.12 : 0;
+      natalKid(k, sx(k.x), sy(0.5 + hop), S, t, joy ? 2 : wait ? 1 : 0, i, g.got && g.got[i]);
+    });
   }
-  // presentes voando e os que já caíram na calçada
+  // presentes voando e os que caíram na calçada (os que a criança pegou ela mesma segura)
   function natalGifts(sx, sy, S) {
     const n = s.nt; if (!n) return;
     for (const p of n.gifts) {
-      if (p.t < 0) continue;
+      if (p.t < 0 || (p.land && p.kid >= 0)) continue;
       C.save(); C.translate(sx(p.x), sy(p.y)); C.rotate(p.land ? 0 : p.rot);
       const z = p.sz * S;
       C.fillStyle = p.col; C.fillRect(-z / 2, -z / 2, z, z);
       C.fillStyle = p.rib; C.fillRect(-z * 0.08, -z / 2, z * 0.16, z); C.fillRect(-z / 2, -z * 0.08, z, z * 0.16);
+      C.beginPath(); C.ellipse(-z * 0.15, -z / 2 - z * 0.08, z * 0.15, z * 0.09, 0.5, 0, Math.PI * 2); C.ellipse(z * 0.15, -z / 2 - z * 0.08, z * 0.15, z * 0.09, -0.5, 0, Math.PI * 2); C.fill();
       C.restore();
     }
   }
@@ -5554,16 +5918,65 @@ html.kid #fbBtn { display: none !important; }
     for (const e of [tag, bb, sm]) if (e) e.removeAttribute('data-i');
     if (tag) tag.textContent = 'Natal';
     if (bb) bb.textContent = 'Modo Papai Noel';
-    const nx = natalNext();
-    if (sm) sm.textContent = nfmt(NPROG.acum) + ' m somados' + (nx ? ' · próxima: ' + nx[2] + ' (' + nfmt(nx[1]) + ' m)' : ' · coleção completa!');
+    if (sm) sm.textContent = nfmt(NPROG.acum) + ' m somados' + (NPROG.sim ? ' (simulado)' : '') + ' · ' + natalNextTxt();
     if (!$('natalBadge')) document.body.append(Object.assign(document.createElement('div'), { id: 'natalBadge', textContent: 'LABORATÓRIO DE NATAL · NÃO É O JOGO OFICIAL' }));
+    let tagS = $('natalSim');
+    const why = cheat ? 'MODO TESTE: TUDO LIBERADO SÓ PRA VER (NÃO SOMA)' : NPROG.sim ? 'PROGRESSO SIMULADO PELAS FERRAMENTAS DO LABORATÓRIO' : '';
+    if (why && !tagS) { tagS = Object.assign(document.createElement('div'), { id: 'natalSim' }); document.body.append(tagS); }
+    if (tagS) { tagS.textContent = why; tagS.hidden = !why; }
+    if (window.GRAU_NATAL_LAB) natalLabPanel();
   }
   function natalEnd() {
     let el = $('natalEnd');
     if (!el) { el = document.createElement('span'); el.id = 'natalEnd'; el.className = 'natalEnd'; ui.endDist.after(el); }
-    const nx = natalNext(), ent = s.nt ? s.nt.ent : 0;
-    el.textContent = 'Natal: ' + nfmt(NPROG.acum) + ' m somados' + (ent ? ' · ' + ent + (ent > 1 ? ' entregas' : ' entrega') + ' nesta volta' : '')
-      + (nx ? ' · próxima: ' + nx[2] + ' (' + nfmt(nx[1]) + ' m)' : ' · coleção completa!');
+    const ent = s.nt ? s.nt.ent : 0;
+    el.textContent = 'Natal: ' + nfmt(NPROG.acum) + ' m somados' + (NPROG.sim ? ' (simulado)' : '') + (ent ? ' · ' + ent + (ent > 1 ? ' entregas' : ' entrega') + ' nesta volta' : '')
+      + ' · ' + natalNextTxt();
+  }
+  // ---------- ferramentas do laboratório (?natal&lab): mexem só na progressão experimental (grau80-natal:…) ----------
+  function natalZera() {
+    Object.assign(NPROG, { acum: 0, melhor: 0, voltas: 0, entregas: 0, sim: false });
+    for (const [id] of NATAL_ACHS) { delete unlocked[id]; delete achDates[id]; }
+    saveAch(); natalSave(); renderGarage(); renderAchModal();
+  }
+  function natalSim(m) { // fica marcado como simulado: lobby, fim e o selo amarelo avisam que não foi rodado de verdade
+    natalZera();
+    Object.assign(NPROG, { acum: m, melhor: Math.min(m, 100), sim: true });
+    for (const [id, mm] of NATAL_ACHS) if (m >= mm) { unlocked[id] = true; achDates[id] = Date.now(); }
+    saveAch(); natalSave(); renderGarage(); renderAchModal();
+  }
+  function natalLabJump(k) {
+    if (!cheat) toggleCheat();
+    NLAB.kind = k; NLAB.jump = 1;
+    begin('motoca');
+  }
+  function natalLabPanel() {
+    let box = $('natalLab');
+    if (!box) {
+      box = document.createElement('details'); box.id = 'natalLab';
+      box.innerHTML = '<summary>Ferramentas do laboratório</summary>'
+        + '<p>Ver todos os cosméticos</p><button type="button" data-a="teste">Modo teste: tudo liberado (não soma)</button>'
+        + '<p>Simular marco somado (fica marcado como simulado)</p>' + [100, 250, 500, 1000, 1500, 2500, 4000, 6000].map(m => `<button type="button" data-m="${m}">${nfmt(m)} m</button>`).join('')
+        + '<p>Ver um desafio decorado (modo teste, piloto automático)</p>' + Object.keys(NJUMP).map(k => `<button type="button" data-j="${k}">${NJ_NOME[k]}</button>`).join('')
+        + '<p>Progresso experimental</p><button type="button" class="zera" data-a="zera">Zerar progresso do Natal</button><output id="natalLabOut"></output>';
+      document.body.append(box);
+      let armed = 0;
+      box.addEventListener('keydown', e => e.stopPropagation()); // teclas no painel não pilotam
+      box.addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b) return;
+        const out = $('natalLabOut');
+        if (b.dataset.a === 'teste') { toggleCheat(); out.textContent = cheat ? 'Modo teste ligado: tudo liberado só pra ver.' : 'Modo teste desligado.'; }
+        else if (b.dataset.m) { natalSim(+b.dataset.m); out.textContent = 'Simulado: ' + nfmt(+b.dataset.m) + ' m somados.'; }
+        else if (b.dataset.j) { natalLabJump(b.dataset.j); return; }
+        else if (b.dataset.a === 'zera') {
+          if (Date.now() - armed > 4000) { armed = Date.now(); out.textContent = 'Toca de novo em "Zerar" pra confirmar (apaga só o progresso do laboratório).'; return; }
+          armed = 0; natalZera(); out.textContent = 'Progresso do Natal zerado.';
+        }
+        natalLobby();
+      });
+    }
+    box.hidden = false;
+    const bt = box.querySelector('[data-a="teste"]'); if (bt) bt.setAttribute('aria-pressed', String(cheat));
   }
   // ângulo: meia-lua pequena em cima da cabeça do motoca (verde no ponto, vermelho pra frear)
   function drawAngle(cx, cy) {
