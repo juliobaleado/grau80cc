@@ -4117,10 +4117,11 @@ html.kid #fbBtn { display: none !important; }
     C.translate(-3.25, 0); C.rotate(-0.035 * c.flat); C.translate(3.25, 0);
     cssNpc('palio', K, 474, 262, -c.x / 0.34, { car: true, flat: c.flat,
       live: n => (n === 'lightbar-red' ? (chase && on ? '#ff2a2a' : '#7a1414') : n === 'lightbar-blue' ? (chase && !on ? '#3d7bff' : '#1e3f9e') : null) });
-    if (NATAL) natalVT(t); // laboratório de Natal: pisca-pisca no teto (só desenho)
+    if (NATAL) natalVT(t); // laboratório de Natal: viatura enfeitada (pisca-pisca na carroceria, guirlanda, laço, pinheirinho; só desenho)
     // o agente de boné marinho no volante
     C.fillStyle = '#3a2a20'; C.beginPath(); C.arc(-1.3, 1.17, 0.12, 0, Math.PI * 2); C.fill();
     C.fillStyle = DURO.nv; C.beginPath(); C.arc(-1.3, 1.21, 0.125, 0, Math.PI); C.fill(); C.fillRect(-1.3, 1.2, 0.2, 0.03);
+    if (NATAL) natalMotorista(-1.3, 1.19, 0.125); // laboratório de Natal: policial de gorro
     C.restore();
     if (chase) duroBalloon(sx(c.x - 1.86), sy(2.3), S, T(DURO_FALAS[Math.floor(t / 2.6) % DURO_FALAS.length]));
   }
@@ -4144,6 +4145,7 @@ html.kid #fbBtn { display: none !important; }
     // Lander do modelo: eixo dianteiro em x = 0, chão em y = 0 (mesmo referencial da moto anterior)
     const on = Math.floor(t * 8 + phase * 2) % 2;
     cssNpc('lander', 0.0062, 390, 274, rot, { live: n => (n === 'warning-light' ? (on ? '#2f5bff' : '#ff2a2a') : null) });
+    if (NATAL) natalLander(t, phase); // laboratório de Natal: pisca-pisca na moto e guirlandinha no farol (só desenho)
     // piloto da tropa: farda marinho, faixa âmbar refletiva, luva e bota pretas, capacete branco com faixa marinho e viseira
     const hip = [-1.33, 1.02], sh = [-1.2, 1.56], hand = [-0.6, 1.25], knee = [-0.8, 0.82], foot = [-1.03, 0.37];
     line([hip, knee, foot], 0.13, D.nvD);
@@ -4189,7 +4191,7 @@ html.kid #fbBtn { display: none !important; }
     C.save(); C.translate(x, y); C.scale(k, -k); C.translate(0, shake);
     cssNpc('uno', 0.008281, 473, 261, -u.x / 0.306, { car: true }); // modelo: frente em x = 0, chão em y = 0
     C.fillStyle = '#3a2a20'; C.beginPath(); C.arc(-1.43, 1.08, 0.12, 0, Math.PI * 2); C.fill(); // motorista
-    if (NATAL) natalUno(t); // laboratório de Natal: chifres na janela e nariz vermelho (só desenho, fora da colisão)
+    if (NATAL) { natalUno(t); natalMotorista(-1.43, 1.08, 0.12); } // laboratório de Natal: Uno Rudolph e motorista de gorro (só desenho)
     // motor fundindo: labareda saindo do capô
     if (u.state === 'blown' && u.t < 1.2) {
       const fl = 1 - u.t / 1.2;
@@ -4209,39 +4211,36 @@ html.kid #fbBtn { display: none !important; }
     // os dois bandidos zoados: camisa de time, bermuda e chinelo; o piloto de boné, o garupa de cabelo nevado,
     // óculos espelhado e a mochila "PERDEU PLAYBOY" nas costas
     const rider = (hip, sh, hand, knee, foot, back) => {
-      // no laboratório de Natal viram os Nóias do Natal: suéter feio, touca torta e pele verde-oliva (humana)
-      const shirt = NATAL ? (back ? '#1e6b3a' : '#b3121f') : back ? '#d4161f' : '#2f6fd6', trim = NATAL ? '#f4f2ec' : back ? '#16181b' : '#f3efe6', shorts = back ? '#16181b' : NATAL ? '#24402c' : '#3d6aa8';
-      const skin = NATAL ? (back ? '#8f9a52' : '#a2aa63') : back ? '#c68a5e' : '#f6dcc7';
-      const hem = [hip[0] + (knee[0] - hip[0]) * 0.75, hip[1] + (knee[1] - hip[1]) * 0.75];
-      line([knee, foot], 0.085, skin);
-      line([hip, hem], 0.15, shorts);
-      line([hem, knee], 0.095, skin);
-      C.fillStyle = '#2b2e33'; C.fillRect(foot[0] - 0.08, foot[1] - 0.035, 0.2, 0.03); // chinelo
-      line([[foot[0] - 0.02, foot[1] - 0.005], [foot[0] + 0.04, foot[1] + 0.03]], 0.014, back ? '#1f9a46' : '#ffd21f');
-      line([hip, sh], 0.22, shirt);
-      if (NATAL) natalSweater(hip, sh, back);
-      line([[sh[0] + 0.02, sh[1] - 0.02], [sh[0] + 0.1, sh[1] - 0.1]], 0.05, trim);
-      if (!back && !NATAL) { line([[hip[0] + 0.02, hip[1] + 0.16], [sh[0] + 0.04, sh[1] - 0.14]], 0.04, '#f3efe6'); } // listra da camisa
-      line([sh, [(sh[0] + hand[0]) / 2, (sh[1] + hand[1]) / 2 - 0.07], hand], 0.09, shirt);
-      line([[(sh[0] + hand[0]) / 2 + 0.04, (sh[1] + hand[1]) / 2 - 0.07], hand], 0.08, skin);
-      C.fillStyle = skin; C.beginPath(); C.arc(hand[0], hand[1], 0.045, 0, Math.PI * 2); C.fill();
-      const hx = sh[0] + 0.1, hy = sh[1] + 0.21;
-      C.fillStyle = skin; C.beginPath(); C.arc(hx, hy, 0.14, 0, Math.PI * 2); C.fill();
-      if (back) {
-        C.fillStyle = '#f2ead0'; C.beginPath(); C.arc(hx - 0.01, hy + 0.04, 0.14, 0.15, Math.PI - 0.1); C.fill(); // cabelo nevado
-        C.fillStyle = '#c0c8d0'; C.fillRect(hx + 0.02, hy - 0.01, 0.14, 0.05); // óculos espelhado
-        C.fillStyle = '#7fd3ff'; C.fillRect(hx + 0.05, hy + 0.0, 0.06, 0.02);
-        C.strokeStyle = '#e8c547'; C.lineWidth = 0.014; C.beginPath(); C.arc(hx, hy - 0.06, 0.12, 0.5, 1.6); C.stroke(); // cordão
-      } else if (NATAL) { // Nóia da frente: cara fechada (sobrancelha baixa) e touca torta
-        C.fillStyle = '#1a1a1a'; C.beginPath(); C.arc(hx + 0.1, hy - 0.01, 0.022, 0, Math.PI * 2); C.fill();
-        line([[hx + 0.04, hy + 0.06], [hx + 0.14, hy + 0.03]], 0.024, '#2a2a1a');
-        line([[hx + 0.07, hy - 0.08], [hx + 0.12, hy - 0.085]], 0.014, '#3a2a1a');
-      } else {
-        C.fillStyle = '#16181b'; C.beginPath(); C.arc(hx, hy + 0.03, 0.142, 0, Math.PI); C.fill(); C.fillRect(hx + 0.04, hy + 0.04, 0.2, 0.035); // boné aba reta
-        C.fillStyle = '#ffd21f'; C.fillRect(hx - 0.02, hy + 0.12, 0.05, 0.03);
-        C.fillStyle = '#1a1a1a'; C.beginPath(); C.arc(hx + 0.1, hy - 0.01, 0.022, 0, Math.PI * 2); C.fill();
+      // no laboratório de Natal viram os capangas verdes peludos (família do Nóia do Natal), em fantasia completa
+      if (NATAL) natalCapanga(hip, sh, hand, knee, foot, back);
+      else {
+        const shirt = back ? '#d4161f' : '#2f6fd6', trim = back ? '#16181b' : '#f3efe6', shorts = back ? '#16181b' : '#3d6aa8';
+        const skin = back ? '#c68a5e' : '#f6dcc7';
+        const hem = [hip[0] + (knee[0] - hip[0]) * 0.75, hip[1] + (knee[1] - hip[1]) * 0.75];
+        line([knee, foot], 0.085, skin);
+        line([hip, hem], 0.15, shorts);
+        line([hem, knee], 0.095, skin);
+        C.fillStyle = '#2b2e33'; C.fillRect(foot[0] - 0.08, foot[1] - 0.035, 0.2, 0.03); // chinelo
+        line([[foot[0] - 0.02, foot[1] - 0.005], [foot[0] + 0.04, foot[1] + 0.03]], 0.014, back ? '#1f9a46' : '#ffd21f');
+        line([hip, sh], 0.22, shirt);
+        line([[sh[0] + 0.02, sh[1] - 0.02], [sh[0] + 0.1, sh[1] - 0.1]], 0.05, trim);
+        if (!back) { line([[hip[0] + 0.02, hip[1] + 0.16], [sh[0] + 0.04, sh[1] - 0.14]], 0.04, '#f3efe6'); } // listra da camisa
+        line([sh, [(sh[0] + hand[0]) / 2, (sh[1] + hand[1]) / 2 - 0.07], hand], 0.09, shirt);
+        line([[(sh[0] + hand[0]) / 2 + 0.04, (sh[1] + hand[1]) / 2 - 0.07], hand], 0.08, skin);
+        C.fillStyle = skin; C.beginPath(); C.arc(hand[0], hand[1], 0.045, 0, Math.PI * 2); C.fill();
+        const hx = sh[0] + 0.1, hy = sh[1] + 0.21;
+        C.fillStyle = skin; C.beginPath(); C.arc(hx, hy, 0.14, 0, Math.PI * 2); C.fill();
+        if (back) {
+          C.fillStyle = '#f2ead0'; C.beginPath(); C.arc(hx - 0.01, hy + 0.04, 0.14, 0.15, Math.PI - 0.1); C.fill(); // cabelo nevado
+          C.fillStyle = '#c0c8d0'; C.fillRect(hx + 0.02, hy - 0.01, 0.14, 0.05); // óculos espelhado
+          C.fillStyle = '#7fd3ff'; C.fillRect(hx + 0.05, hy + 0.0, 0.06, 0.02);
+          C.strokeStyle = '#e8c547'; C.lineWidth = 0.014; C.beginPath(); C.arc(hx, hy - 0.06, 0.12, 0.5, 1.6); C.stroke(); // cordão
+        } else {
+          C.fillStyle = '#16181b'; C.beginPath(); C.arc(hx, hy + 0.03, 0.142, 0, Math.PI); C.fill(); C.fillRect(hx + 0.04, hy + 0.04, 0.2, 0.035); // boné aba reta
+          C.fillStyle = '#ffd21f'; C.fillRect(hx - 0.02, hy + 0.12, 0.05, 0.03);
+          C.fillStyle = '#1a1a1a'; C.beginPath(); C.arc(hx + 0.1, hy - 0.01, 0.022, 0, Math.PI * 2); C.fill();
+        }
       }
-      if (NATAL) { C.save(); C.translate(hx, hy); touca(0.14, back ? -0.3 : 0.28, back ? '#b3121f' : '#1e6b3a', back ? '#1e6b3a' : '#f4f2ec', back ? 0.45 : 0.3); C.restore(); }
       if (back) { // mochila "PERDEU PLAYBOY" nas costas do garupa
         line([[sh[0] - 0.08, sh[1] - 0.02], [hip[0] - 0.06, hip[1] + 0.12]], 0.03, '#2a2a2a');
         C.save(); C.translate(sh[0] - 0.29, (sh[1] + hip[1]) / 2 + 0.02); C.rotate(-0.12);
@@ -5557,13 +5556,6 @@ html.kid #fbBtn { display: none !important; }
     C.fillStyle = 'rgba(127, 211, 255, .35)'; C.fillRect(0.06, 0.012, 0.03, 0.01);
     gorro(0.115);
   }
-  // suéter feio nos Nóias da Bravona (o tronco deles é uma linha grossa do quadril ao ombro)
-  function natalSweater(hip, sh, back) {
-    const dx = sh[0] - hip[0], dy = sh[1] - hip[1], L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, px = -uy, py = ux;
-    C.strokeStyle = '#f4f2ec'; C.lineWidth = 0.022;
-    for (const at of [0.32, 0.68]) { C.beginPath(); for (let i = 0; i <= 6; i++) { const w = -0.09 + i * 0.03, z = at * L + (i % 2 ? 0.035 : 0); C.lineTo(hip[0] + ux * z + px * w, hip[1] + uy * z + py * w); } C.stroke(); }
-    C.fillStyle = back ? '#ff3b3b' : '#3bdc6a'; const z = 0.5 * L; C.beginPath(); C.arc(hip[0] + ux * z, hip[1] + uy * z, 0.028, 0, Math.PI * 2); C.fill();
-  }
   // ---------- Nóia do Natal (fantasia completa, recompensa dos 6.000 m) ----------
   // Criatura verde peluda (anatomia de pé-grande, cara de monstrinho rabugento e malandro) de suéter natalino de manga
   // comprida. Usa exatamente os pontos de articulação do piloto (quadril, ombro, cotovelo, mão, joelho, tornozelo, cabeça),
@@ -5745,7 +5737,7 @@ html.kid #fbBtn { display: none !important; }
     natalNoiaCabeca();
     C.restore();
   }
-  function natalNoiaCabeca() {
+  function natalNoiaCabeca(o = {}) { // o.semTouca: sem a touquinha (capangas põem o chapéu deles); o.bravo: sobrancelha mais fechada
     const N = NOIA, r = 0.14;
     bolaPeluda(-0.01, 0.005, r * 1.04, r * 1.0, N.escuro, 13, 51, 1); // juba de trás (mais escura)
     bolaPeluda(0.0, 0.0, r * 0.92, r * 0.9, N.pelo, 12, 63, 0.6);
@@ -5766,11 +5758,12 @@ html.kid #fbBtn { display: none !important; }
       C.fillStyle = N.pelo; C.beginPath(); C.ellipse(ex, ey + 0.016 * k, 0.03 * k, 0.014 * k, 0, 0, Math.PI * 2); C.fill(); // pálpebra caída
     }
     line([[0.005, 0.072], [0.06, 0.062], [0.085, 0.048]], 0.022, N.escuro); line([[0.09, 0.05], [0.125, 0.068]], 0.017, N.escuro);
+    if (o.bravo) { line([[0.0, 0.085], [0.085, 0.05]], 0.026, N.escuro); line([[0.095, 0.05], [0.135, 0.08]], 0.02, N.escuro); }
     // sorriso de canto: boca larga subindo pro lado de trás, com um dente torto pra fora
     C.strokeStyle = '#1a2a12'; C.lineWidth = 0.011; C.beginPath(); C.moveTo(0.14, -0.06); C.quadraticCurveTo(0.09, -0.08, 0.035, -0.045); C.quadraticCurveTo(0.025, -0.035, 0.03, -0.025); C.stroke();
     C.fillStyle = '#f4f0d8'; C.beginPath(); C.moveTo(0.1, -0.072); C.lineTo(0.116, -0.071); C.lineTo(0.11, -0.05); C.closePath(); C.fill();
     // touquinha de Natal torta, pequena, presa atrás do topete (o pelo continua aparecendo em volta)
-    C.save(); C.translate(-0.035, 0.09); C.rotate(0.5); touca(0.075, 0, NOIA.sueter, NOIA.faixa, 0.0); C.restore();
+    if (!o.semTouca) { C.save(); C.translate(-0.035, 0.09); C.rotate(0.5); touca(0.075, 0, NOIA.sueter, NOIA.faixa, 0.0); C.restore(); }
   }
   // Motorizada Rudolph: a frente da moto vira a cabeça de uma rena correndo de cabeça baixa. Desenhada no quadro da moto,
   // logo depois do quadro e antes do piloto (ângulo fixo na moto; se a cabeça do piloto passa perto, ela fica na frente,
@@ -5874,27 +5867,196 @@ html.kid #fbBtn { display: none !important; }
     for (const bx of [0.155, -0.078]) { C.beginPath(); C.arc(bx, cy - ry + 0.005, 0.022, 0, Math.PI * 2); C.fill(); }
     C.strokeStyle = '#ffd21f'; C.lineWidth = 0.012; C.beginPath(); C.arc(0.03, cy + ry + 0.012, 0.022, 0, Math.PI * 2); C.stroke();
   }
-  // desafios decorados (só desenho: nenhum muda posição, tamanho ou colisão)
-  function natalVT(t) { // viatura: pisca-pisca no teto em verde e branco quente (longe do vermelho e azul do giroflex)
-    const x0 = -3.42, x1 = -1.5, y = 1.6, n = 14;
-    const P = i => { const u = i / n; return [x0 + (x1 - x0) * u, y - Math.abs(Math.sin(u * Math.PI * 3)) * 0.07]; };
-    C.strokeStyle = '#1c2a22'; C.lineWidth = 0.012; C.beginPath();
-    for (let i = 0; i <= n; i++) C.lineTo(...P(i));
-    C.stroke();
-    for (let i = 0; i <= n; i++) {
-      const [x, yy] = P(i), on = Math.sin(t * 2.4 + i * 1.3) > -0.3;
-      C.fillStyle = i % 2 ? '#ffe9b0' : '#3bdc6a'; C.globalAlpha = on ? 1 : 0.35;
-      C.beginPath(); C.arc(x, yy - 0.02, 0.032, 0, Math.PI * 2); C.fill();
+  // ---------- desafios decorados, edição especial (A12): só desenho por cima dos NPCs, no quadro de cada um ----------
+  // Nada aqui lê ou muda posição, estado, velocidade, colisão ou sorteio: tudo depende só do tempo e de um hash fixo (nh).
+  // Cores dos pisca-piscas: nunca vermelho nem azul (são da sinalização policial); verde, amarelo, laranja, branco quente e rosa.
+  const NPISCA = ['#3bdc6a', '#ffd23f', '#ff9a3c', '#fff1c9', '#ff6fc0'];
+  // amostra pontos a cada `passo` metros ao longo de uma polilinha
+  function natalAoLongo(pts, passo) {
+    const out = []; let sobra = 0;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      for (let d = sobra; d <= L; d += passo) out.push([a[0] + (b[0] - a[0]) * d / L, a[1] + (b[1] - a[1]) * d / L]);
+      sobra = (sobra - L) % passo; if (sobra < 0) sobra += passo;
     }
+    return out;
+  }
+  // fio + lâmpadas acendendo em onda (perseguição de luz); fase só do tempo
+  function natalPisca(pts, passo, r, t, fase = 0, fio = '#17301f') {
+    const P = natalAoLongo(pts, passo);
+    C.strokeStyle = fio; C.lineWidth = r * 0.32; C.lineJoin = 'round'; C.beginPath(); pts.forEach((p, i) => i ? C.lineTo(p[0], p[1]) : C.moveTo(p[0], p[1])); C.stroke();
+    P.forEach(([x, y], i) => {
+      const on = Math.sin(t * 5.2 - i * 0.75 + fase) > -0.2, c = NPISCA[i % NPISCA.length];
+      if (on) { C.globalAlpha = 0.28; C.fillStyle = c; C.beginPath(); C.arc(x, y, r * 2.1, 0, Math.PI * 2); C.fill(); }
+      C.globalAlpha = on ? 1 : 0.4; C.fillStyle = c; C.beginPath(); C.ellipse(x, y, r, r * 1.25, 0, 0, Math.PI * 2); C.fill();
+      C.globalAlpha = 1; C.fillStyle = '#26332b'; C.fillRect(x - r * 0.45, y + r * 1.05, r * 0.9, r * 0.5); // soquete
+    });
     C.globalAlpha = 1;
   }
-  function natalUno(t) { // Uno: chifre de rena preso na janela e nariz vermelho na grade
-    C.save(); C.translate(-1.95, 1.3 - 0.85 * 0.24); chifres(0.24, 1.1); C.restore();
-    C.fillStyle = '#26282c'; C.fillRect(-2.02, 1.27, 0.12, 0.06);
-    const k = 0.5 + 0.5 * Math.sin(t * Math.PI * 2);
-    C.fillStyle = `rgba(255, 60, 60, ${0.15 + 0.2 * k})`; C.beginPath(); C.arc(0.03, 0.58, 0.12 + 0.02 * k, 0, Math.PI * 2); C.fill();
-    C.fillStyle = '#e01b24'; C.beginPath(); C.arc(0.03, 0.58, 0.075, 0, Math.PI * 2); C.fill();
-    C.fillStyle = 'rgba(255, 255, 255, .6)'; C.beginPath(); C.arc(0.05, 0.605, 0.02, 0, Math.PI * 2); C.fill();
+  const estrelaY = (cx, cy, r) => { C.beginPath(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; C.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } C.closePath(); C.fill(); }; // estrela de ponta pra cima (quadro com y pra cima)
+  // guirlanda de frente (anel de folhas com frutinhas e laço vermelho), raio r
+  function natalGuirlanda(cx, cy, r, sem = 0) {
+    C.strokeStyle = '#1e6b3a'; C.lineWidth = r * 0.42; C.beginPath(); C.arc(cx, cy, r, 0, Math.PI * 2); C.stroke();
+    for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2 + nh(sem + i) * 0.3, rr = r * (0.88 + 0.3 * nh(sem + i + 40)); C.fillStyle = i % 2 ? '#2f8f4e' : '#15502b'; C.beginPath(); C.ellipse(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, r * 0.2, r * 0.1, a + 0.8, 0, Math.PI * 2); C.fill(); }
+    C.fillStyle = '#e0162b'; for (let i = 0; i < 7; i++) { const a = 0.5 + i * 0.9 + nh(sem + i + 9) * 0.4; C.beginPath(); C.arc(cx + Math.cos(a) * r * 1.05, cy + Math.sin(a) * r * 1.05, r * 0.08, 0, Math.PI * 2); C.fill(); }
+    C.fillStyle = '#ffd23f'; for (let i = 0; i < 4; i++) { const a = 1.2 + i * 1.5; C.beginPath(); C.arc(cx + Math.cos(a) * r * 0.85, cy + Math.sin(a) * r * 0.85, r * 0.07, 0, Math.PI * 2); C.fill(); }
+    natalLaco(cx, cy - r * 0.95, r * 0.55, 0);
+  }
+  // laço vermelho de presente (duas alças, nó e duas pontas), tamanho r
+  function natalLaco(cx, cy, r, inc = 0, cor = '#d4142a') {
+    C.save(); C.translate(cx, cy); C.rotate(inc);
+    C.fillStyle = cor;
+    for (const g of [-1, 1]) { C.beginPath(); C.moveTo(0, 0); C.bezierCurveTo(g * r * 1.1, r * 0.95, g * r * 1.35, -r * 0.2, 0, 0); C.fill();
+      C.beginPath(); C.moveTo(g * r * 0.1, -r * 0.05); C.lineTo(g * r * 0.55, -r * 1.05); C.lineTo(g * r * 0.32, -r * 0.92); C.lineTo(g * r * 0.2, -r * 1.12); C.closePath(); C.fill(); }
+    C.fillStyle = 'rgba(0, 0, 0, .22)'; for (const g of [-1, 1]) { C.beginPath(); C.moveTo(0, 0); C.bezierCurveTo(g * r * 0.7, r * 0.55, g * r * 0.9, r * 0.05, 0, 0); C.fill(); }
+    C.fillStyle = '#9e0c1d'; C.beginPath(); C.ellipse(0, 0, r * 0.2, r * 0.17, 0, 0, Math.PI * 2); C.fill();
+    C.restore();
+  }
+  // pinheirinho amarrado no teto (altura h, base em (bx, by)), inclinado pelo vento
+  function natalPinheiroTeto(bx, by, h, t) {
+    C.save(); C.translate(bx, by); C.rotate(0.12 + Math.sin(t * 3.1) * 0.025);
+    C.fillStyle = '#5b3a1f'; C.fillRect(-0.04, 0, 0.08, h * 0.14);
+    const cam = [[0.12, 0.27, 0.55], [0.36, 0.21, 0.42], [0.58, 0.15, 0.3]]; // [base, meia largura, altura] em frações de h
+    for (const [b, w, a] of cam) { C.fillStyle = '#1f7a3f'; C.beginPath(); C.moveTo(-w * h, b * h); C.lineTo(w * h, b * h); C.lineTo(0, (b + a) * h); C.closePath(); C.fill();
+      C.fillStyle = '#165c2f'; C.beginPath(); C.moveTo(0, b * h); C.lineTo(w * h, b * h); C.lineTo(0, (b + a) * h); C.closePath(); C.fill(); }
+    // fita de festão dourado em ziguezague e bolinhas coloridas
+    C.strokeStyle = '#ffd23f'; C.lineWidth = 0.022; C.beginPath(); C.moveTo(-0.22 * h, 0.2 * h); C.lineTo(0.17 * h, 0.34 * h); C.moveTo(-0.15 * h, 0.44 * h); C.lineTo(0.12 * h, 0.56 * h); C.stroke();
+    [[-0.12, 0.25, '#ff6fc0'], [0.1, 0.18, '#ffd23f'], [-0.05, 0.45, '#ff9a3c'], [0.08, 0.5, '#fff1c9'], [0.0, 0.66, '#3bdc6a']].forEach(([x, y, c], i) => {
+      const on = Math.sin(t * 4 + i * 1.7) > -0.3; C.globalAlpha = on ? 1 : 0.45; C.fillStyle = c; C.beginPath(); C.arc(x * h, y * h, 0.028, 0, Math.PI * 2); C.fill(); });
+    C.globalAlpha = 1; C.fillStyle = '#ffd23f'; estrelaY(0, 0.79 * h, 0.07);
+    C.restore();
+  }
+  // Viatura do D.U.R.O. (quadro do carro: para-choque da frente em x = 0, chão em y = 0, metros): pisca-pisca seguindo a
+  // carroceria inteira, guirlanda na grade, laço gigante no capô e um pinheirinho amarrado no rack. A barra do giroflex
+  // (vermelho e azul) fica intocada e acima de tudo; a decoração nunca usa vermelho e azul piscando.
+  const VT_CONTORNO = [[-0.02, 0.36], [-0.03, 0.56], [-0.1, 0.8], [-0.27, 0.96], [-0.9, 1.07], [-1.38, 1.42], [-1.6, 1.56], [-2.95, 1.58], [-3.42, 1.44], [-3.68, 1.3], [-3.8, 0.94], [-3.95, 0.78], [-3.96, 0.42]];
+  function natalVT(t) {
+    natalPinheiroTeto(-2.85, 1.67, 0.82, t); // atrás da barra do giroflex, no rack
+    C.strokeStyle = '#c9a66b'; C.lineWidth = 0.02; C.beginPath(); C.moveTo(-3.08, 1.66); C.lineTo(-2.9, 1.86); C.moveTo(-2.62, 1.66); C.lineTo(-2.8, 1.86); C.stroke(); // corda da amarração
+    natalPisca(VT_CONTORNO, 0.17, 0.036, t);
+    natalLaco(-0.62, 1.07, 0.2, -0.12);
+    C.strokeStyle = '#d4142a'; C.lineWidth = 0.035; C.beginPath(); C.moveTo(-0.62, 1.03); C.quadraticCurveTo(-0.5, 0.9 + Math.sin(t * 6) * 0.03, -0.38, 0.86); C.stroke(); // ponta do laço solta no vento
+    natalGuirlanda(-0.05, 0.62, 0.15, 7);
+  }
+  // policial ou motorista de gorro (cabeça de raio r no quadro do carro)
+  function natalMotorista(hx, hy, r) { C.save(); C.translate(hx, hy); gorro(r, 0.1); C.restore(); }
+
+  // Tropa de Moto (quadro da Lander: eixo dianteiro em x = 0, chão em y = 0): pisca-pisca no para-lama da frente, na rabeta e
+  // em espiral subindo a antena (o pisca de alerta da ponta continua igual), guirlandinha em volta do farol
+  const LANDER_FRENTE = [[0.28, 0.69], [0.05, 0.77], [-0.24, 0.86]];
+  const LANDER_RABETA = [[-2.22, 0.92], [-1.98, 0.97], [-1.72, 0.98]];
+  function natalLander(t, phase) {
+    natalPisca(LANDER_FRENTE, 0.11, 0.03, t, phase * 3);
+    natalPisca(LANDER_RABETA, 0.11, 0.03, t, phase * 3 + 2);
+    const ant = []; for (let i = 0; i <= 16; i++) { const u = i / 16; ant.push([-1.83 + Math.sin(u * Math.PI * 4) * 0.022, 0.95 + u * 0.27]); }
+    natalPisca(ant, 0.1, 0.022, t, phase * 3 + 4);
+    natalGuirlanda(-0.28, 1.02, 0.1, 21 + phase * 5);
+  }
+
+  // Uno Rudolph (quadro do Uno: frente em x = 0, chão em y = 0): o carro inteiro vira uma rena correndo de cabeça baixa.
+  // A frente é a cabeça (nariz vermelho luminoso encostado na ponta, galhada e orelhas no capô), o teto é o lombo (sela com
+  // manta xadrez em cima da escada), a traseira tem o rabinho, e o arreio com guizos dourados corre pela cintura do carro.
+  const UNO_RUD = { base: [-0.5, 0.93], len: 0.6, ang: 0.86, tras: [0.15, -0.03] };
+  function natalUno(t) {
+    // arreio: correia vermelha do nariz pelo capô até a coluna e depois pela cintura até a traseira, com guizos
+    const arreio = [[-0.06, 0.66], [-0.3, 0.87], [-1.1, 0.99], [-1.15, 0.93], [-3.3, 0.93]];
+    line(arreio, 0.05, '#a3101f'); line(arreio, 0.016, '#ffd23f');
+    natalAoLongo([[-1.3, 0.93], [-3.3, 0.93]], 0.42).forEach(([x, y], i) => {
+      const bal = Math.sin(t * 9 + i * 1.3) * 0.25; C.save(); C.translate(x, y); C.rotate(bal);
+      line([[0, 0], [0, -0.06]], 0.012, '#7a5a10'); C.fillStyle = '#f2b81c'; C.strokeStyle = '#6b4c0c'; C.lineWidth = 0.014; C.beginPath(); C.arc(0, -0.1, 0.05, 0, Math.PI * 2); C.fill(); C.stroke(); // contorno escuro: o guizo dourado some contra a lataria branca sem ele
+      C.fillStyle = '#8a6412'; C.fillRect(-0.035, -0.115, 0.07, 0.012); C.fillStyle = 'rgba(255, 255, 255, .55)'; C.beginPath(); C.arc(-0.016, -0.085, 0.013, 0, Math.PI * 2); C.fill();
+      C.restore();
+    });
+    // sela de couro em cima da escada, com manta xadrez vermelha e verde caindo pelos lados e uma rédea até a galhada
+    C.save();
+    C.beginPath(); C.moveTo(-2.95, 1.72); C.lineTo(-2.02, 1.72); C.lineTo(-1.98, 1.4); C.lineTo(-2.99, 1.4); C.closePath(); C.clip();
+    C.fillStyle = '#b3121f'; C.fillRect(-3.0, 1.38, 1.05, 0.36);
+    C.fillStyle = 'rgba(30, 107, 58, .75)'; for (let x = -2.95; x < -2.0; x += 0.16) C.fillRect(x, 1.38, 0.06, 0.36);
+    for (let y = 1.44; y < 1.74; y += 0.12) C.fillRect(-3.0, y, 1.05, 0.04);
+    C.fillStyle = 'rgba(255, 255, 255, .5)'; for (let x = -2.89; x < -2.0; x += 0.16) C.fillRect(x, 1.38, 0.012, 0.36);
+    C.restore();
+    C.fillStyle = '#f4f2ec'; for (let x = -2.97; x < -2.0; x += 0.07) { C.beginPath(); C.moveTo(x, 1.41); C.lineTo(x + 0.035, 1.36); C.lineTo(x + 0.07, 1.41); C.closePath(); C.fill(); } // franja
+    C.fillStyle = '#7a4520'; C.beginPath(); C.moveTo(-2.85, 1.72); C.quadraticCurveTo(-2.75, 1.86, -2.5, 1.8); C.quadraticCurveTo(-2.3, 1.76, -2.2, 1.92); C.lineTo(-2.12, 1.9); C.quadraticCurveTo(-2.12, 1.72, -2.25, 1.72); C.closePath(); C.fill();
+    C.fillStyle = '#9a5c2c'; C.beginPath(); C.ellipse(-2.52, 1.78, 0.2, 0.035, 0, 0, Math.PI * 2); C.fill();
+    // rabinho branco de rena na traseira, abanando
+    C.save(); C.translate(-3.6, 1.02); C.rotate(0.5 + Math.sin(t * 10) * 0.3);
+    C.fillStyle = '#8a5a2f'; C.beginPath(); C.ellipse(-0.1, 0.02, 0.13, 0.07, 0, 0, Math.PI * 2); C.fill();
+    C.fillStyle = '#f7f3e8'; C.beginPath(); C.ellipse(-0.12, -0.025, 0.12, 0.055, 0, 0, Math.PI * 2); C.fill();
+    C.restore();
+    // galhada (dois chifres diferentes, ângulo fixo, ~49° pra frente) presa numa ventosa no capô, e as duas orelhas
+    const [tras, frente] = rudChifres(UNO_RUD);
+    chifreRena(tras);
+    for (const [ox, oy, rot, k] of [[-0.86, 1.0, 2.5, 0.8], [-0.74, 0.98, 2.2, 1]]) { // orelhas de rena, deitadas pra trás
+      C.save(); C.translate(ox, oy); C.rotate(rot);
+      C.fillStyle = k < 1 ? '#6b4224' : '#a06a3a'; C.beginPath(); C.ellipse(0.13 * k, 0, 0.15 * k, 0.06 * k, 0, 0, Math.PI * 2); C.fill();
+      C.fillStyle = k < 1 ? '#8c4a4a' : '#e39a9a'; C.beginPath(); C.ellipse(0.14 * k, 0.005, 0.09 * k, 0.03 * k, 0, 0, Math.PI * 2); C.fill();
+      C.restore();
+    }
+    chifreRena(frente);
+    C.fillStyle = '#26282c'; C.beginPath(); C.ellipse(-0.47, 0.93, 0.09, 0.03, -0.2, 0, Math.PI * 2); C.fill(); // ventosa
+    // nariz vermelho luminoso encostado na ponta da frente (pulso suave de 1 s, sem piscar)
+    const k = 0.5 + 0.5 * Math.sin(t * Math.PI * 2), nx = 0.035, ny = 0.6;
+    C.fillStyle = `rgba(255, 60, 60, ${0.16 + 0.2 * k})`; C.beginPath(); C.arc(nx, ny, 0.2 + 0.03 * k, 0, Math.PI * 2); C.fill();
+    C.fillStyle = '#e01b24'; C.beginPath(); C.arc(nx, ny, 0.11, 0, Math.PI * 2); C.fill();
+    C.fillStyle = '#a50f18'; C.beginPath(); C.arc(nx - 0.02, ny - 0.03, 0.08, 0.6, 2.8); C.fill();
+    C.fillStyle = 'rgba(255, 255, 255, .7)'; C.beginPath(); C.ellipse(nx + 0.03, ny + 0.045, 0.035, 0.02, -0.4, 0, Math.PI * 2); C.fill();
+  }
+
+  // ---------- capangas da Bravona (fuga e ladrões): fantasia completa de criatura verde peluda ----------
+  // Mesma família do Nóia do Natal (pelo, cabeça, mãos e pés peludos, suéter natalino), em versão capanga e com variação
+  // entre os dois. Usa exatamente os pontos de articulação do boneco de antes (quadril, ombro, mão, joelho, pé): só desenho.
+  const CAPANGA = [
+    { pelo: '#4c8a2a', escuro: '#2e5c1a', claro: '#79b443', focinho: '#a9cf72', sueter: '#b3121f', sueterEsc: '#8a0d18', estampa: '#f4f2ec', bola: '#3bdc6a' }, // piloto
+    { pelo: '#7a9a2c', escuro: '#4d6418', claro: '#a6c454', focinho: '#cfe08a', sueter: '#1e6b3a', sueterEsc: '#154d29', estampa: '#ffd23f', bola: '#ff3b3b' } // garupa
+  ];
+  function natalCapanga(hip, sh, hand, knee, foot, back) {
+    const V = CAPANGA[back ? 1 : 0], keep = Object.assign({}, NOIA);
+    Object.assign(NOIA, { pelo: V.pelo, escuro: V.escuro, claro: V.claro, focinho: V.focinho });
+    try {
+      // perna peluda com joelho e panturrilha e o pé grande descalço no pedal
+      noiaPerna(hip, knee, [foot[0], foot[1] + 0.03]);
+      C.save(); C.translate(foot[0], foot[1]); bolaPeluda(0.04, 0.0, 0.11, 0.05, V.pelo, 9, back ? 81 : 40, 0, 1);
+      C.fillStyle = V.escuro; C.beginPath(); C.ellipse(0.05, -0.032, 0.1, 0.017, 0, 0, Math.PI * 2); C.fill();
+      C.fillStyle = '#e8e2c8'; for (const [tx, ty] of [[0.15, 0.012], [0.16, -0.01]]) { C.beginPath(); C.ellipse(tx, ty, 0.008, 0.006, 0, 0, Math.PI * 2); C.fill(); }
+      C.restore();
+      // tronco no quadro do torso (y ao longo da coluna): franja de pelo, suéter natalino, gola e pelo do peito
+      const dx = sh[0] - hip[0], dy = sh[1] - hip[1], L = Math.hypot(dx, dy), ta = Math.atan2(-dx, dy), k = L / 0.55;
+      C.save(); C.translate(hip[0], hip[1]); C.rotate(ta); C.scale(1, k);
+      bolaPeluda(0.0, 0.56, 0.1, 0.095, V.escuro, 9, back ? 93 : 70, 0.4);
+      C.fillStyle = V.pelo; C.beginPath(); C.moveTo(-0.12, 0.0); for (let x = -0.12, i = 0; x < 0.12; i++) { const w = 0.02 + 0.022 * nh(i + (back ? 61 : 17)); C.lineTo(x + w * 0.5, -0.045 - 0.03 * nh(i + 5)); x += w; C.lineTo(Math.min(0.12, x), -0.02); } C.lineTo(0.12, 0.0); C.closePath(); C.fill();
+      rrect(-0.118, -0.03, 0.236, 0.55, 0.08); C.fillStyle = V.sueter; C.fill();
+      C.save(); rrect(-0.118, -0.03, 0.236, 0.55, 0.08); C.clip();
+      C.fillStyle = V.sueterEsc; C.fillRect(-0.13, -0.05, 0.055, 0.62);
+      C.strokeStyle = V.estampa; C.lineWidth = 0.018;
+      for (const y of [0.1, 0.38]) { C.beginPath(); for (let i = 0; i <= 11; i++) C.lineTo(-0.13 + i * 0.024, y + (i % 2) * 0.026); C.stroke(); }
+      if (back) { C.fillStyle = V.estampa; for (const [x, y] of [[-0.05, 0.24], [0.05, 0.27]]) { C.save(); C.translate(x, y); for (let i = 0; i < 3; i++) { C.rotate(Math.PI / 3); C.fillRect(-0.035, -0.006, 0.07, 0.012); } C.restore(); } } // flocos
+      else { C.fillStyle = V.bola; for (const x of [-0.07, 0.0, 0.07]) { C.beginPath(); C.arc(x, 0.24, 0.016, 0, Math.PI * 2); C.fill(); } }
+      C.fillStyle = V.sueterEsc; C.fillRect(-0.13, -0.04, 0.26, 0.05); C.fillRect(-0.13, 0.48, 0.26, 0.05);
+      C.restore();
+      C.fillStyle = V.pelo; for (const [x, l, a] of [[-0.05, 0.035, 0.3], [-0.01, 0.05, -0.1], [0.03, 0.04, 0.25], [0.07, 0.03, -0.2]]) { C.beginPath(); C.moveTo(x - 0.02, 0.53); C.quadraticCurveTo(x, 0.53 - l * 0.4, x + Math.sin(a) * l, 0.53 - l); C.lineTo(x + 0.02, 0.53); C.closePath(); C.fill(); }
+      C.restore();
+      // braço: manga do suéter até o punho, antebraço peludo e mão grande com garras no guidão (ou na cintura do piloto)
+      const el = [(sh[0] + hand[0]) / 2, (sh[1] + hand[1]) / 2 - 0.07], at = (p, q, u) => [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u], wr = at(el, hand, 0.45);
+      line([sh, el, wr], 0.13, V.sueter);
+      C.lineCap = 'butt'; line([at(el, hand, 0.3), wr], 0.136, V.sueterEsc); C.lineCap = 'round';
+      const fa = membroContorno([wr, at(wr, hand, 0.85)], s2 => 0.046 - 0.006 * s2, s2 => 0.05 - 0.004 * s2, 10);
+      tufosBorda(fa.B, V.escuro, back ? 551 : 521, 0.05, 0.95, 0.85);
+      C.beginPath(); fa.A.forEach((p, i) => i ? C.lineTo(p[0], p[1]) : C.moveTo(p[0], p[1])); for (let i = fa.B.length - 1; i >= 0; i--) C.lineTo(fa.B[i][0], fa.B[i][1]); C.closePath(); C.fillStyle = V.pelo; C.fill();
+      tufosBorda(fa.A, V.pelo, back ? 561 : 531, 0.05, 0.95, 0.8);
+      bolaPeluda(wr[0], wr[1], 0.06, 0.058, V.pelo, 9, back ? 29 : 27, 0, 1);
+      bolaPeluda(hand[0], hand[1], 0.06, 0.052, V.pelo, 8, back ? 35 : 33, 0, 1);
+      C.fillStyle = '#e8e2c8'; for (const gy of [0.02, -0.002, -0.022]) { C.beginPath(); C.moveTo(hand[0] + 0.04, hand[1] + gy + 0.006); C.lineTo(hand[0] + 0.062, hand[1] + gy - 0.004); C.lineTo(hand[0] + 0.04, hand[1] + gy - 0.007); C.closePath(); C.fill(); }
+      // cabeça: a do Nóia do Natal (sem a touquinha dele), com o chapéu e o acessório de cada um
+      const hx = sh[0] + 0.1, hy = sh[1] + 0.21;
+      C.save(); C.translate(hx - 0.005, hy - 0.005); C.scale(0.98, 0.98); C.rotate(back ? 0.06 : -0.04);
+      natalNoiaCabeca({ semTouca: true, bravo: !back });
+      if (back) { // garupa: óculos espelhados no rosto e gorro de Papai Noel "achado", torto e grande demais
+        C.fillStyle = '#20242a'; C.beginPath(); C.moveTo(0.02, 0.06); C.lineTo(0.15, 0.06); C.lineTo(0.14, 0.012); C.lineTo(0.03, 0.012); C.closePath(); C.fill();
+        C.fillStyle = 'rgba(127, 211, 255, .75)'; C.fillRect(0.045, 0.04, 0.05, 0.012); C.fillStyle = '#c0c8d0'; C.fillRect(-0.02, 0.045, 0.05, 0.01);
+        C.save(); C.translate(-0.02, 0.075); C.rotate(-0.35); gorro(0.15, 0.05, 0.4); C.restore();
+      } else { C.save(); C.translate(-0.015, 0.085); C.rotate(0.3); touca(0.12, 0, '#1e6b3a', '#f4f2ec', 0.05); C.restore(); } // piloto: touca listrada torta
+      C.restore();
+    } finally { Object.assign(NOIA, keep); }
   }
   function natalKiteLine(ax, ay, kx, ky, S, t) { // pisca-pisca na linha da pipa (a linha e o brilho do cerol continuam por cima)
     const len = Math.hypot(kx - ax, ky - ay), n = Math.max(4, Math.floor(len / (0.45 * S))), r = Math.max(1.6, 0.035 * S);

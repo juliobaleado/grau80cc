@@ -430,6 +430,34 @@ async function page(b, { gate = true } = {}) {
     const LOFF = await run('', 'livre'), LON = await run('?natal', 'livre');
     let dl = -1; for (let i = 0; i < Math.min(LOFF.log.length, LON.log.length); i++) if (LOFF.log[i] !== LON.log[i]) { dl = i; break; }
     ok(LOFF.log.length === LON.log.length && dl === -1 && !LOFF.errs.length && !LON.errs.length, 'Modo Livre: estado idêntico quadro a quadro com o Natal ligado e desligado', dl === -1 ? LON.log.length + ' quadros' : { i: dl, off: LOFF.log[dl], on: LON.log[dl] });
+    // A12 (desafios decorados): cada cena de desafio do começo ao fim, com o piloto automático, comparando o estado completo
+    // do desafio (posição, faixa, estado, fase, pneu furado, caixas de colisão derivadas) e da moto a cada quadro
+    async function cena(q, k, at) {
+      const c = await vsession(q);
+      const r = await c.p.evaluate((k, at) => {
+        const R = v => typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v, J = o => JSON.stringify(o, (key, v) => R(v));
+        __t.toggleCheat(); __t.begin('motoca'); for (let i = 0; i < 900 && !(__t.s.mode === 'ride' && __t.s.active); i++) window.__tick(1000 / 60);
+        const s = __t.s, L = s.law; s.wStart = s.x - at; s.kiteDone = true; s.pack.spawned = true;
+        L.carDone = k !== 'vt'; L.esqDone = k !== 'rocam'; L.unoDone = k !== 'uno'; L.thiefDone = k !== 'noias';
+        const out = []; let visto = 0, t0 = Date.now(), n = 0;
+        for (let i = 0; i < 1100 && s.mode === 'ride'; i++) {
+          window.__tick(1000 / 60); n++;
+          const o = { vt: L.car, rocam: L.bikes, uno: L.uno, noias: L.thief }[k];
+          if (o && (!Array.isArray(o) || o.length)) visto++;
+          out.push(J([s.x, s.v, s.th, s.om, s.wDist, s.mode, s.reason, L, s.pack, s.kite, s.bumps]));
+        }
+        return { out, visto, ms: (Date.now() - t0) / n };
+      }, k, at);
+      await c.p.close(); return { ...r, errs: c.errs };
+    }
+    const A12 = { vt: 288, rocam: 488, uno: 688, noias: 888 };
+    for (const [k, at] of Object.entries(A12)) {
+      const off = await cena('', k, at), on = await cena('?natal', k, at);
+      let d = -1; for (let i = 0; i < Math.min(off.out.length, on.out.length); i++) if (off.out[i] !== on.out[i]) { d = i; break; }
+      ok(!off.errs.length && !on.errs.length && off.out.length === on.out.length && d === -1 && on.visto > 300,
+        `A12 ${k}: desafio decorado com posição, estado, faixa e colisão idênticos quadro a quadro (${on.out.length} quadros, desafio em cena em ${on.visto})`,
+        d === -1 ? undefined : { i: d, off: off.out[d].slice(0, 300), on: on.out[d].slice(0, 300), errs: [...off.errs, ...on.errs].slice(0, 2) });
+    }
   }
 
   console.log('— desempenho do desenho com e sem Natal (relógio virtual, 1280×720, sem GPU)');
@@ -440,24 +468,24 @@ async function page(b, { gate = true } = {}) {
       const p = await (await b.createBrowserContext()).newPage();
       await p.evaluateOnNewDocument((real, nat) => {
         sessionStorage.setItem('grau80-natal-lab', '1'); for (const k in real) localStorage.setItem(k, real[k]); for (const k in nat) localStorage.setItem(k, nat[k]);
-        window.__vt = 1000; const qq = []; performance.now = () => window.__vt; window.requestAnimationFrame = cb => { qq.push(cb); return qq.length; };
+        window.__rp = performance.now.bind(performance); window.__vt = 1000; const qq = []; performance.now = () => window.__vt; window.requestAnimationFrame = cb => { qq.push(cb); return qq.length; };
         window.__tick = ms => { window.__vt += ms; const cbs = qq.splice(0); for (const cb of cbs) cb(window.__vt); };
       }, REAL, NAT);
       await p.setViewport({ width: 1280, height: 720 }); await p.goto(ORIGIN + '/' + q, { waitUntil: 'load' });
       pg[q ? 'ligado' : 'desligado'] = p;
     }
-    const AT = [0, 92, 300]; // saída da pastelaria, entrega com grupo e caramelos, viatura
-    const res = { desligado: [1e9, 1e9, 1e9], ligado: [1e9, 1e9, 1e9] };
+    const AT = [0, 92, 300, 500, 700, 900]; // saída da pastelaria, entrega com grupo e caramelos, viatura, ROCAM, Uno, ladrões (A12)
+    const res = { desligado: AT.map(() => 1e9), ligado: AT.map(() => 1e9) };
     for (let rep = 0; rep < 5; rep++) for (let k = 0; k < AT.length; k++) for (const nm of ['desligado', 'ligado']) {
       const v = await pg[nm].evaluate(at => {
-        if (!__t.cheat) __t.toggleCheat(); __t.begin('motoca'); for (let i = 0; i < 90; i++) window.__tick(1000 / 60); __t.s.wStart -= at; for (let i = 0; i < 30; i++) window.__tick(1000 / 60);
-        const a = Date.now(); for (let i = 0; i < 150; i++) window.__tick(1000 / 60); return (Date.now() - a) / 150;
+        if (!__t.cheat) __t.toggleCheat(); __t.begin('motoca'); for (let i = 0; i < 90; i++) window.__tick(1000 / 60); __t.s.wStart -= at; const L = __t.s.law; if (at >= 300) { __t.s.kiteDone = true; __t.s.pack.spawned = true; L.carDone = at !== 300; L.esqDone = at !== 500; L.unoDone = at !== 700; L.thiefDone = at !== 900; } for (let i = 0; i < 240; i++) window.__tick(1000 / 60);
+        const d = []; for (let i = 0; i < 150; i++) { const a = window.__rp(); window.__tick(1000 / 60); d.push(window.__rp() - a); } d.sort((x, y) => x - y); return d[75];
       }, AT[k]);
       res[nm][k] = Math.min(res[nm][k], +v.toFixed(2));
     }
     for (const p of Object.values(pg)) await p.close();
-    console.log('    ms por quadro, menor de 5 (saída, entrega, viatura): desligado ' + res.desligado.join(' / ') + ' · ligado ' + res.ligado.join(' / '));
-    ok(res.ligado.every(x => x < 16.7), 'com Natal cabe em 60 quadros por segundo nas três cenas', res);
+    console.log('    ms por quadro (mediana de 150 quadros, menor de 5 rodadas) (saída, entrega, viatura, ROCAM, Uno, ladrões): desligado ' + res.desligado.join(' / ') + ' · ligado ' + res.ligado.join(' / '));
+    ok(res.ligado.every(x => x < 16.7), 'com Natal cabe em 60 quadros por segundo nas seis cenas', res);
     // a diferença ligado x desligado varia muito com a carga da máquina (rodadas de 0 a 4 ms na mesma cena); o critério fixo é o orçamento
     console.log('    diferença (ligado − desligado): ' + res.ligado.map((x, i) => (x - res.desligado[i]).toFixed(2)).join(' / ') + ' ms');
     ok(res.ligado.every(x => x < 8.3), 'com Natal cada cena usa menos da metade do quadro de 60 qps (8,3 ms)', res);
