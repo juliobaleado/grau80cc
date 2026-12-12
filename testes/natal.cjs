@@ -7,7 +7,9 @@ const OUT = process.argv[2] || path.join(__dirname, '..', 'play-store', 'natal')
 fs.mkdirSync(OUT, { recursive: true });
 let html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const j = html.lastIndexOf('})();');
-html = html.slice(0, j) + 'window.__t = { begin, finish, stepNatal, setPause, toggleCheat, isLocked, renderGarage, applyLook, natalSim, natalZera, natalLabJump, NLAB, LOOKS, WACHS, NATAL_ACHS, get NPROG() { return NPROG; }, get unlocked() { return unlocked; }, get cheat() { return cheat; }, get s() { return s; }, get pick() { return pick; }, get HAT() { return HAT; }, get JERSEY() { return JERSEY; }, get paused() { return paused; }, toStart };\n' + html.slice(j);
+html = html.slice(0, j) + 'window.__t = { begin, finish, stepNatal, setPause, toggleCheat, isLocked, renderGarage, applyLook, natalSim, natalZera, natalLabJump, NLAB, LOOKS, WACHS, NATAL_ACHS, get NPROG() { return NPROG; }, get unlocked() { return unlocked; }, get cheat() { return cheat; }, get s() { return s; }, get pick() { return pick; }, get HAT() { return HAT; }, get JERSEY() { return JERSEY; }, get paused() { return paused; }, toStart, natalRudPts, RUDA, GEO };\n' +
+  // desenho isolado da moto com o piloto (rodada 3): limpa o canvas e chama o mesmo drawBike do jogo
+  'window.__draw = o => { if (!cheat) toggleCheat(); Object.assign(pick, o.look); applyLook(); s.th = o.th || 0; s.stand = o.stand || 0; s.pull = 0; s.flame = 0; C.setTransform(DPR, 0, 0, DPR, 0, 0); C.clearRect(0, 0, W, H); drawBike(o.x || 400, o.y || 450, o.S || 220); const d = C.getImageData(0, 0, cv.width, cv.height).data, cnt = {}; for (const [k, c] of Object.entries(o.cores || {})) { let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === c[0] && d[i + 1] === c[1] && d[i + 2] === c[2] && d[i + 3] === 255) n++; cnt[k] = n; } return cnt; };\n' + html.slice(j);
 const PORT = 8841;
 const srv = http.createServer((q, r) => {
   const u = q.url.split('?')[0];
@@ -319,6 +321,43 @@ async function page(b, { gate = true } = {}) {
     await p.close();
   }
 
+  console.log('— rodada 3 (A09 Nóia, A10 Motorizada Rudolph, A11 barriga do Papai Noel)');
+  {
+    const { p, errs } = await page(b);
+    await p.goto(ORIGIN + '/?natal', { waitUntil: 'load' }); await wait(1500);
+    // A10: galhada e nariz nunca encostam na cabeça (raio 0,19 m, cobre a aba do capacete) nem no braço (0,05 m), em
+    // todos os modelos, do repouso até 78° de grau, sentado, meio em pé e em pé (Puxa)
+    const fol = await p.evaluate(() => {
+      const segD = (q, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(q[0] - a[0] - t * dx, q[1] - a[1] - t * dy); };
+      if (!__t.cheat) __t.toggleCheat(); const out = {};
+      for (const m of Object.keys(__t.LOOKS.model.opts)) { Object.assign(__t.pick, { model: m, frame: 'rudolph' }); __t.applyLook(); const G = __t.GEO[m]; let cab = 9, braco = 9;
+        for (let th = 0; th <= 1.361; th += 0.02) for (const st of [0, 0.5, 1]) {
+          const ta = -th * 0.6 - st * 0.2 - 0.5, hip = [G.hip[0] - st * 0.14, G.hip[1] + st * 0.17], tp = (px, py) => [hip[0] + px * Math.cos(ta) - py * Math.sin(ta), hip[1] + px * Math.sin(ta) + py * Math.cos(ta)];
+          const sh = tp(0, 0.48), head = tp(0.06, 0.7), el = [(sh[0] + G.hand[0]) / 2 - 0.02, (sh[1] + G.hand[1]) / 2 - 0.1];
+          for (const q of __t.natalRudPts().slice(1)) { cab = Math.min(cab, Math.hypot(q[0] - head[0], q[1] - head[1]) - 0.19); braco = Math.min(braco, Math.min(segD(q, sh, el), segD(q, el, G.hand)) - 0.05); }
+        }
+        out[m] = { cab: +cab.toFixed(3), braco: +braco.toFixed(3) }; }
+      return out;
+    });
+    ok(Object.values(fol).every(f => f.cab >= 0 && f.braco >= 0), 'A10: galhada e nariz não encostam na cabeça nem no braço em nenhum modelo, 0° a 78°, sentado e em pé', fol);
+    const an = await p.evaluate(() => Object.keys(__t.LOOKS.model.opts).map(m => { const a = __t.RUDA[m], h = __t.GEO[m].hand; return { m, frente: +(a.nose[0] - h[0]).toFixed(2), raiz: +(a.base[0] - h[0]).toFixed(2), ang: Math.round(a.ang * 180 / Math.PI), nose: a.nose.join() }; }));
+    ok(an.every(a => a.frente >= 0.2 && a.raiz >= 0.15 && a.ang >= 38 && a.ang <= 50), 'A10: em todo modelo o nariz fica na frente do farol e a galhada nasce à frente do guidão, inclinada ~45° pra frente', an);
+    ok(new Set(an.map(a => a.nose)).size === an.length, 'A10: ancoragem própria por modelo (nenhum ponto universal)', an.map(a => a.m + ' ' + a.nose));
+    // A09: o Nóia não é o piloto recolorido: nenhum pixel com a pele do piloto, corpo de pelo verde e suéter creme
+    const PELE = [201, 143, 98], PELO = [76, 138, 42], SUET = [239, 228, 204], VERM = [122, 10, 20];
+    const piloto = await p.evaluate(c => window.__draw({ look: { cabeca: 'capacete', model: 'monark', frame: 'ferrari', jersey: 'azul' }, cores: c }), { PELE });
+    const noia = [];
+    for (const [th, stand] of [[0, 0], [1.22, 0], [0.9, 1]]) noia.push(await p.evaluate((c, th, stand) => window.__draw({ look: { cabeca: 'noia', model: 'monark', frame: 'ferrari' }, th, stand, cores: c }), { PELE, PELO, SUET }, th, stand));
+    ok(piloto.PELE > 500 && noia.every(n => n.PELE === 0), 'A09: com a fantasia não sobra pele do piloto (corpo inteiro próprio, não recolorido), em repouso, no grau e em pé', { piloto: piloto.PELE, noia: noia.map(n => n.PELE) });
+    ok(noia.every(n => n.PELO > 2000 && n.SUET > 2000), 'A09: pelo verde e suéter natalino visíveis em todas as poses', noia);
+    // A11: a barriga não tem mais o contorno circular escuro (#7a0a14) e a roupa é contínua
+    const bar = [];
+    for (const th of [0, 1.22]) bar.push(await p.evaluate((c, th) => window.__draw({ look: { jersey: 'noel', cabeca: 'noel', bag: 'saco', model: 'caicara', frame: 'agua' }, th, cores: c }), { VERM }, th));
+    ok(bar.every(n => n.VERM === 0), 'A11: sem a linha circular em volta da barriga (repouso e grau)', bar);
+    ok(!errs.length, 'sem erro de página (rodada 3)', errs.slice(0, 3));
+    await p.close();
+  }
+
   console.log('— equivalência quadro a quadro: física e colisão com o Natal ligado x desligado');
   {
     // relógio virtual e sorteio com semente fixa nos dois; mesma partida com piloto automático do modo teste
@@ -339,20 +378,20 @@ async function page(b, { gate = true } = {}) {
       await p.evaluate(() => { for (let i = 0; i < 30; i++) window.__tick(1000 / 60); });
       return { p, errs };
     }
-    async function run(q, modo = 'motoca') {
+    async function run(q, modo = 'motoca', look = null) {
       const c = await vsession(q);
-      const log = await c.p.evaluate(modo => {
+      const log = await c.p.evaluate((modo, look) => {
         let wmax = 0; const out = [], r = v => v == null ? null : Math.round(v * 1e6) / 1e6, o = x => x ? [r(x.x), r(x.v), x.state, r(x.flat)] : null;
         const snap = () => { const s = __t.s, L = s.law; return [r(s.x), r(s.v), r(s.th), r(s.om), r(s.wDist), s.mode, s.reason, o(L.car), L.bikes.map(o), o(L.fuga), o(L.thief), o(L.uno),
           s.pack.dogs.map(o), s.kite ? [r(s.kite.kx), r(s.kite.ky), s.kite.cut] : null, [L.carDone, L.esqDone, L.unoDone, L.thiefDone, L.carEscaped, L.esqEscaped, L.thiefEscaped, L.unoBeaten].join()].join('|'); };
-        __t.toggleCheat(); __t.begin(modo);
+        __t.toggleCheat(); if (look) { Object.assign(__t.pick, look); __t.applyLook(); } __t.begin(modo);
         for (let i = 0; i < 90; i++) window.__tick(1000 / 60);
         __t.s.wStart -= 80; // perto dos caramelos e da primeira entrega (no Natal)
         for (let i = 0; i < 3600; i++) { window.__tick(1000 / 60); if (i % 2 === 0) out.push(snap()); wmax = Math.max(wmax, __t.s.wDist); if (i === 1500) __t.s.wStart -= 150; if (i === 2700) __t.s.wStart -= 330; }
         __t.toggleCheat(); __t.s.th = 1.75; // sem piloto automático e passando do ponto: a volta acaba igual nos dois
         for (let i = 0; i < 300 && __t.s.mode !== 'over'; i++) { window.__tick(1000 / 60); out.push(snap()); }
         window.__wmax = wmax; return out;
-      }, modo);
+      }, modo, look);
       const extra = await c.p.evaluate(() => ({ ent: __t.s.nt ? __t.s.nt.ent : -1, wmax: Math.round(window.__wmax) }));
       await c.p.close();
       return { log, errs: c.errs, extra };
@@ -365,6 +404,9 @@ async function page(b, { gate = true } = {}) {
     const last = ON.log[ON.log.length - 1].split('|');
     ok(last[5] === 'over' && ON.extra.ent >= 2, 'a volta comparada passa por entregas do Natal e termina pelo jogo', { fim: last[5], motivo: last[6], entregas: ON.extra.ent });
     console.log('    comparado até ' + ON.extra.wmax + ' m de grau, ' + ON.log.length + ' quadros');
+    const VON = await run('?natal', 'motoca', { cabeca: 'noia', frame: 'rudolph', jersey: 'noel', model: 'caicara' });
+    let dv = -1; for (let i = 0; i < Math.min(OFF.log.length, VON.log.length); i++) if (OFF.log[i] !== VON.log[i]) { dv = i; break; }
+    ok(OFF.log.length === VON.log.length && dv === -1 && !VON.errs.length, 'rodada 3: com o Nóia novo e a Motorizada Rudolph a partida é idêntica quadro a quadro ao jogo normal', dv === -1 ? VON.log.length + ' quadros' : { i: dv, off: OFF.log[dv], on: VON.log[dv] });
     const LOFF = await run('', 'livre'), LON = await run('?natal', 'livre');
     let dl = -1; for (let i = 0; i < Math.min(LOFF.log.length, LON.log.length); i++) if (LOFF.log[i] !== LON.log[i]) { dl = i; break; }
     ok(LOFF.log.length === LON.log.length && dl === -1 && !LOFF.errs.length && !LON.errs.length, 'Modo Livre: estado idêntico quadro a quadro com o Natal ligado e desligado', dl === -1 ? LON.log.length + ' quadros' : { i: dl, off: LOFF.log[dl], on: LON.log[dl] });
