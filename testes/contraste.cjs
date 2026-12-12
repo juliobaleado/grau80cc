@@ -1,6 +1,6 @@
 // Auditoria de contraste dos controles e textos dos menus (WCAG 2.x: 4,5:1 texto normal; 3:1 texto grande).
 // Simula o tema escuro do Android (prefers-color-scheme: dark), em que a lista aberta de um <select> usa fundo escuro.
-// Uso: node testes/contraste.cjs [url]   (padrão: o index.html desta cópia servido localmente; ?natal liga o laboratório)
+// Uso: node testes/contraste.cjs [url]   (padrão: o index.html desta cópia servido localmente)
 const puppeteer = require(process.env.PUPPETEER || 'C:/web/figma-site/node_modules/puppeteer');
 const fs = require('fs'), http = require('http'), path = require('path');
 const ROOT = path.join(__dirname, '..');
@@ -10,7 +10,7 @@ const srv = http.createServer((q, r) => {
   if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { 'content-type': f.endsWith('.html') ? 'text/html; charset=utf-8' : f.endsWith('.webp') ? 'image/webp' : 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
 }).listen(8831);
-const URLS = process.argv[2] ? [process.argv[2]] : ['http://127.0.0.1:8831/', 'http://127.0.0.1:8831/?natal'];
+const URLS = process.argv[2] ? [process.argv[2]] : ['http://127.0.0.1:8831/'];
 const wait = ms => new Promise(r => setTimeout(r, ms));
 let pass = 0, fail = 0;
 const ok = (c, n, x) => { c ? pass++ : fail++; console.log((c ? '  ok    ' : '  FALHA ') + n + (x !== undefined ? '  → ' + JSON.stringify(x) : '')); };
@@ -54,19 +54,19 @@ const AUDIT = () => {
     await p.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }]);
     await p.setViewport({ width: 915, height: 412, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
     await p.goto(url, { waitUntil: 'load' }); await wait(800);
-    await p.evaluate(() => { const g = document.getElementById('natalGate'); if (g) g.remove(); });
+    await p.evaluate(() => { });
     const telas = [];
     telas.push(['idade (primeira vez)', await p.evaluate(AUDIT)]);
     await p.evaluate(() => { try { localStorage.setItem('grau80-nasc', '1990'); localStorage.setItem('grau80-nome', 'Teste'); localStorage.setItem('grau80-instrucoes', 'fechado'); localStorage.setItem('grau80-tutorial', '{"menuTutorialVersion":2,"gameplayTutorialVersion":1}'); localStorage.setItem('grau80-nome-pedido', '1'); localStorage.setItem('grau80-novidades', 'welcome-9'); } catch (e) {} });
     await p.reload({ waitUntil: 'load' }); await wait(900);
-    await p.evaluate(() => { const g = document.getElementById('natalGate'); if (g) g.remove(); document.querySelectorAll('.pixm').forEach(m => { if (!m.hidden && /novidad|news/i.test(m.id)) m.hidden = true; }); });
+    await p.evaluate(() => { document.querySelectorAll('.pixm').forEach(m => { if (!m.hidden && /novidad|news/i.test(m.id)) m.hidden = true; }); });
     telas.push(['lobby · jogar', await p.evaluate(AUDIT)]);
     const clica = async sel => p.evaluate(s => { const e = document.querySelector(s); if (e) { e.click(); return true; } return false; }, sel);
     const aberto = sel => p.evaluate(s => { const e = document.querySelector(s); if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && getComputedStyle(e).visibility !== 'hidden' && !e.closest('[hidden]'); }, sel);
     for (const [nome, sel, fecha, painel] of [['garagem', '#navGarage', '#navPlay', '#pGarage'], ['conquistas', '#goAch', '#achClose', '#achModal'], ['configurações', '#setBtn', '#setClose', '#setModal'], ['ajuda', '#helpBtn', '#helpClose', '#helpModal'], ['feedback', '#fbBtn', null, '.fbcard']]) {
       if (!(await clica(sel)) || !(await aberto(painel))) { console.log('  info  tela não aberta (escondida nesta versão?): ' + nome); if (fecha) await clica(fecha); continue; }
       await wait(500); telas.push([nome, await p.evaluate(AUDIT)]);
-      if (process.env.FOTOS) await p.screenshot({ path: path.join(process.env.FOTOS, (url.includes('natal') ? 'natal-' : 'base-') + nome.replace(/\W+/g, '') + '.png') });
+      if (process.env.FOTOS) await p.screenshot({ path: path.join(process.env.FOTOS, 'base-' + nome.replace(/\W+/g, '') + '.png') });
       if (fecha) await clica(fecha); else await p.keyboard.press('Escape'); await wait(300);
     }
     for (const [nome, ruins] of telas) ok(!ruins.length, `${nome}: contraste mínimo em todos os textos e controles`, ruins.slice(0, 6));
