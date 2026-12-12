@@ -7,7 +7,7 @@ const OUT = process.argv[2] || path.join(__dirname, '..', 'play-store', 'natal')
 fs.mkdirSync(OUT, { recursive: true });
 let html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const j = html.lastIndexOf('})();');
-html = html.slice(0, j) + 'window.__t = { begin, finish, stepNatal, setPause, toggleCheat, isLocked, LOOKS, WACHS, NATAL_ACHS, get NPROG() { return NPROG; }, get unlocked() { return unlocked; }, get cheat() { return cheat; }, get s() { return s; } };\n' + html.slice(j);
+html = html.slice(0, j) + 'window.__t = { begin, finish, stepNatal, setPause, toggleCheat, isLocked, renderGarage, applyLook, natalSim, natalZera, natalLabJump, NLAB, LOOKS, WACHS, NATAL_ACHS, get NPROG() { return NPROG; }, get unlocked() { return unlocked; }, get cheat() { return cheat; }, get s() { return s; }, get pick() { return pick; }, get HAT() { return HAT; }, get JERSEY() { return JERSEY; }, get paused() { return paused; }, toStart };\n' + html.slice(j);
 const PORT = 8841;
 const srv = http.createServer((q, r) => {
   const u = q.url.split('?')[0];
@@ -91,8 +91,9 @@ async function page(b, { gate = true } = {}) {
     });
     ok(r.on === true && r.robots === 'noindex,nofollow' && !r.manifest, 'ligado: noindex,nofollow e sem manifest', r.robots);
     ok(r.badge && r.tag === 'Natal' && r.btn === 'Modo Papai Noel', 'lobby: selo de laboratório e Modo Papai Noel', [r.tag, r.btn]);
-    ok(/0 m somados · próxima: Papai no Grau \(250 m\)/.test(r.small), 'lobby mostra a progressão e a próxima conquista', r.small);
-    ok(!r.multi && !r.free && !r.shop && !r.rank && !r.fb && !r.chat && !r.board, 'sem multiplayer, livre, loja/doação, ranking, feedback, chat e placar', r);
+    ok(/0 m somados · próxima: Primeira Entrega \(100 m numa volta só\)/.test(r.small), 'lobby: com 0 m a próxima é a Primeira Entrega (100 m numa volta só)', r.small);
+    ok(!r.multi && !r.shop && !r.rank && !r.fb && !r.chat && !r.board, 'sem multiplayer, loja/doação, ranking, feedback, chat e placar', r);
+    ok(r.free, 'Modo Livre disponível no laboratório (não usa rede; armazenamento isolado)', r);
     ok(r.best === null && r.look === null, 'não enxerga o recorde nem o visual do jogo normal (armazenamento isolado)', [r.best, r.look]);
     await p.screenshot({ path: path.join(OUT, 'natal-lobby.png') });
 
@@ -112,13 +113,17 @@ async function page(b, { gate = true } = {}) {
     let thrown = false;
     for (let i = 0; i < 40 && !thrown; i++) { await wait(100); thrown = await p.evaluate(() => __t.s.nt.ent >= 1); }
     ok(thrown, 'entrega automática aos 100 m');
-    await wait(150); await p.screenshot({ path: path.join(OUT, 'natal-entrega-arremesso.png') });
-    await wait(550); await p.screenshot({ path: path.join(OUT, 'natal-entrega-comemoracao.png') });
-    await wait(600);
+    let thr = false; for (let i = 0; i < 40 && !thr; i++) { await wait(50); thr = await p.evaluate(() => __t.s.nt.thr > 0); }
+    ok(thr, 'braço da entrega começa quando o grupo chega perto');
+    const hw = await p.evaluate(() => __t.s.nt.hw);
+    ok(Array.isArray(hw) && hw[1] > 0.8, 'presentes saem da mão do piloto (acima das rodas), não da roda', hw);
+    await wait(500); await p.screenshot({ path: path.join(OUT, 'natal-entrega-arremesso.png') });
+    let landed = false; for (let i = 0; i < 40 && !landed; i++) { await wait(50); landed = await p.evaluate(() => __t.s.nt.gifts.some(g => g.land)); }
+    await p.screenshot({ path: path.join(OUT, 'natal-entrega-comemoracao.png') });
     const e1 = await p.evaluate(() => ({ ent: __t.s.nt.ent, next: __t.s.nt.next, gifts: __t.s.nt.gifts.length, land: __t.s.nt.gifts.filter(g => g.land).length, joy: __t.s.nt.groups.some(g => g.joy > 0),
       prog: __t.NPROG.acum, entregas: __t.NPROG.entregas, ach: !!__t.unlocked.n26_entrega }));
     ok(e1.ent === 1 && e1.next === 500, 'uma entrega só no marco de 100 m; próximo marco 500', e1);
-    ok(e1.gifts === 5 && e1.land >= 1 && e1.joy, 'presentes caem na calçada e o grupo comemora', e1);
+    ok(e1.gifts >= 4 && e1.land >= 1 && e1.joy, 'presentes chegam no grupo (uma por criança e dois na calçada) e o grupo comemora', e1);
     ok(e1.prog === 0 && e1.entregas === 0 && !e1.ach, 'modo teste não soma progressão nem libera conquista', e1);
     await p.evaluate(() => { const s = __t.s; s.wDist = 492; s.wStart = s.x - 492; }); await wait(1600);
     ok(await p.evaluate(() => __t.s.nt.ent === 2 && __t.s.nt.next === 1000), 'segunda entrega aos 500 m, próximo 1.000');
@@ -133,13 +138,14 @@ async function page(b, { gate = true } = {}) {
     ok(e2.ach && e2.saco, 'Primeira Entrega liberada e o Saco do Papai Noel destravado', e2);
     await p.evaluate(() => { __t.s.wDist = 260; __t.stepNatal(0.016); });
     ok(await p.evaluate(() => !!__t.unlocked.n26_grau && !__t.unlocked.n26_ceia), 'Papai no Grau libera durante a volta (somado 260 m)');
-    await p.evaluate(() => { __t.s.runBest = 0; __t.finish('landed'); }); await wait(1200);
+    await p.evaluate(() => { __t.setPause(false); __t.s.runBest = 0; __t.finish('landed'); }); await wait(1200);
     const e3 = await p.evaluate(() => ({ acum: __t.NPROG.acum, voltas: __t.NPROG.voltas, end: (document.getElementById('natalEnd') || {}).textContent, send: document.getElementById('gSend').hidden }));
     ok(Math.round(e3.acum) === 260 && e3.voltas === 1, 'fim da volta soma o grau na progressão do Natal', e3);
-    ok(/Natal: 260 m somados · 1 entrega nesta volta · próxima: Só vim pela ceia \(500 m\)/.test(e3.end || ''), 'tela de fim mostra soma, entregas e próxima meta', e3.end);
+    ok(/Natal: 260 m somados · 1 entrega nesta volta · próxima: Só vim pela ceia \(500 m somados\)/.test(e3.end || ''), 'tela de fim mostra soma, entregas e próxima meta', e3.end);
+    ok(await p.evaluate(() => document.getElementById('pauseScreen').hidden), 'tela de fim sem a pausa por cima');
     ok(e3.send === true, 'tela de fim não oferece envio ao placar mundial');
     await p.screenshot({ path: path.join(OUT, 'natal-fim.png') });
-    await p.evaluate(() => { __t.begin('motoca'); __t.setPause(true); const s = __t.s; s.mode = 'ride'; s.active = true; s.wDist = 2300; s.wStart = s.x - 2300; __t.stepNatal(0.016); __t.finish('landed'); });
+    await p.evaluate(() => { __t.begin('motoca'); __t.setPause(true); const s = __t.s; s.mode = 'ride'; s.active = true; s.wDist = 2300; s.wStart = s.x - 2300; __t.stepNatal(0.016); __t.setPause(false); __t.finish('landed'); });
     await wait(1000);
     const e4 = await p.evaluate(() => ({ acum: Math.round(__t.NPROG.acum), got: __t.NATAL_ACHS.filter(a => __t.unlocked[a[0]]).map(a => a[0]),
       barriga: !__t.isLocked('jersey', __t.LOOKS.jersey.opts.noel), gorro: !__t.isLocked('cabeca', __t.LOOKS.cabeca.opts.noel) }));
@@ -163,6 +169,236 @@ async function page(b, { gate = true } = {}) {
     await p.close();
     ok(!ext.some(u => /supabase|resend|googleapis|gstatic|google-analytics/.test(u)), 'nenhuma requisição externa durante o laboratório', ext.slice(0, 5));
     ok(!errs.length, 'sem erro de página (ligado)', errs.slice(0, 3));
+  }
+
+
+  console.log('— recompensas da rodada 2, fantasia do Nóia e persistência');
+  {
+    const { p, errs } = await page(b);
+    await p.goto(ORIGIN + '/?natal', { waitUntil: 'load' }); await wait(1500);
+    const lk = await p.evaluate(() => ({ r999: (__t.natalSim(999), !__t.isLocked('frame', __t.LOOKS.frame.opts.rudolph)), r1000: (__t.natalSim(1000), !__t.isLocked('frame', __t.LOOKS.frame.opts.rudolph)),
+      c3999: (__t.natalSim(3999), !__t.isLocked('dog', __t.LOOKS.dog.opts.rudolph)), c4000: (__t.natalSim(4000), !__t.isLocked('dog', __t.LOOKS.dog.opts.rudolph)),
+      n5999: (__t.natalSim(5999), !__t.isLocked('cabeca', __t.LOOKS.cabeca.opts.noia)), n6000: (__t.natalSim(6000), !__t.isLocked('cabeca', __t.LOOKS.cabeca.opts.noia)) }));
+    ok(!lk.r999 && lk.r1000, 'Motorizada Rudolph libera com 1.000 m somados', lk);
+    ok(!lk.c3999 && lk.c4000, 'Caramelo Rudolph libera com 4.000 m somados', lk);
+    ok(!lk.n5999 && lk.n6000, 'Fantasia do Nóia libera com 6.000 m somados', lk);
+    // Motorizada Rudolph nos 7 modelos: desenha sem erro e mantém a cor de rena
+    const mods = await p.evaluate(() => { __t.toggleCheat(); const r = Object.keys(__t.LOOKS.model.opts).map(m => { Object.assign(__t.pick, { model: m, frame: 'rudolph' }); __t.applyLook(); return __t.pick.model === m && __t.pick.frame === 'rudolph'; }); __t.toggleCheat(); return r; }); // os modelos de moto têm conquistas próprias: vistos no modo teste
+    ok(mods.length === 7 && mods.every(Boolean), 'Motorizada Rudolph equipa nos 7 modelos', mods);
+    // fantasia: trava capacete, camisa, bermuda e mochila sem apagar as escolhas; tirar devolve tudo
+    const fz = await p.evaluate(async () => {
+      Object.assign(__t.pick, { helmet: 'preto', jersey: 'noel', shorts: 'azul', bag: 'saco', cabeca: 'noia' }); localStorage.setItem('grau80-look', JSON.stringify(__t.pick)); __t.renderGarage();
+      const locked = ['helmet', 'jersey', 'shorts', 'bag'].every(k => [...document.querySelectorAll('#grow-' + k + ' button.sw')].every(b => b.classList.contains('locked')));
+      const free = ['model', 'frame', 'dog'].every(k => [...document.querySelectorAll('#grow-' + k + ' button.sw')].some(b => !b.classList.contains('locked')));
+      const pre = document.querySelector('#look-jersey-azul'); pre && pre.click(); // tentar trocar com a fantasia: não troca
+      const kept = __t.pick.jersey === 'noel' && __t.pick.helmet === 'preto';
+      document.querySelector('#look-cabeca-capacete').click();
+      return { locked, free, kept, back: { helmet: __t.pick.helmet, jersey: __t.pick.jersey, shorts: __t.pick.shorts, bag: __t.pick.bag }, hat: __t.HAT,
+        unl: ['helmet', 'jersey', 'shorts', 'bag'].every(k => [...document.querySelectorAll('#grow-' + k + ' button.sw')].some(b => !b.classList.contains('locked'))) };
+    });
+    ok(fz.locked && fz.free, 'fantasia equipada: capacete, camisa, bermuda e mochila travados; bike, cor e caramelo livres', fz);
+    ok(fz.kept, 'com a fantasia, tentar trocar a camisa não troca (a escolha fica guardada)', fz);
+    ok(fz.hat === 'capacete' && fz.back.helmet === 'preto' && fz.back.jersey === 'noel' && fz.back.bag === 'saco' && fz.unl, 'tirar a fantasia devolve as escolhas anteriores e destrava as linhas', fz);
+    // persistência experimental: recarrega e continua igual (no armazenamento isolado)
+    await p.evaluate(() => { Object.assign(__t.pick, { cabeca: 'noel', frame: 'rudolph', model: 'caicara', dog: 'rudolph' }); localStorage.setItem('grau80-look', JSON.stringify(__t.pick)); });
+    await p.reload({ waitUntil: 'load' }); await wait(1500);
+    const ps = await p.evaluate(() => ({ acum: __t.NPROG.acum, sim: __t.NPROG.sim, pick: [__t.pick.cabeca, __t.pick.frame, __t.pick.model, __t.pick.dog].join(), got: __t.NATAL_ACHS.filter(a => __t.unlocked[a[0]]).length,
+      small: document.querySelector('#goStart small').textContent, tag: (document.getElementById('natalSim') || {}).textContent }));
+    ok(ps.acum === 6000 && ps.got === 8 && ps.pick === 'noel,rudolph,caicara,rudolph', 'progressão, conquistas e visual natalino continuam depois de recarregar', ps);
+    ok(ps.sim === true && /\(simulado\)/.test(ps.small) && /SIMULADO/.test(ps.tag || ''), 'progresso simulado aparece marcado no lobby e no selo', ps);
+    await p.screenshot({ path: path.join(OUT, 'natal-lobby-simulado.png') });
+    ok(!errs.length, 'sem erro de página (recompensas)', errs.slice(0, 3));
+    await p.close();
+  }
+
+  console.log('— ferramentas do laboratório (?natal&lab)');
+  {
+    const { p, errs, ext } = await page(b);
+    await p.goto(ORIGIN + '/?natal', { waitUntil: 'load' }); await wait(1200);
+    ok(await p.evaluate(() => !document.getElementById('natalLab')), 'sem &lab o painel não aparece');
+    await p.goto(ORIGIN + '/?natal&lab', { waitUntil: 'load' }); await wait(1500);
+    const before = await p.evaluate(() => { const ls = window.__realLS, o = {}; for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (!k.startsWith('grau80-natal:')) o[k] = ls.getItem(k); } return JSON.stringify(o); });
+    ok(await p.evaluate(() => !!document.getElementById('natalLab') && !document.getElementById('natalLab').hidden), 'com &lab o painel aparece no lobby');
+    await p.evaluate(() => document.querySelector('#natalLab [data-m="2500"]').click()); await wait(200);
+    const sm = await p.evaluate(() => ({ acum: __t.NPROG.acum, sim: __t.NPROG.sim, norte: !!__t.unlocked.n26_norte, houve: !!__t.unlocked.n26_houve, out: document.getElementById('natalLabOut').textContent }));
+    ok(sm.acum === 2500 && sm.sim && sm.norte && !sm.houve, 'simular 2.500 m: libera até Novo norte, marcado como simulado', sm);
+    await p.evaluate(() => document.querySelector('#natalLab [data-a="zera"]').click()); await wait(100);
+    ok(await p.evaluate(() => __t.NPROG.acum === 2500), 'zerar pede confirmação (primeiro toque não apaga)');
+    await p.evaluate(() => document.querySelector('#natalLab [data-a="zera"]').click()); await wait(200);
+    const z = await p.evaluate(() => ({ acum: __t.NPROG.acum, sim: __t.NPROG.sim, got: __t.NATAL_ACHS.filter(a => __t.unlocked[a[0]]).length }));
+    ok(z.acum === 0 && !z.sim && z.got === 0, 'zerar apaga só o progresso do Natal', z);
+    await p.evaluate(() => document.querySelector('#natalLab [data-a="teste"]').click()); await wait(200);
+    ok(await p.evaluate(() => __t.cheat && !__t.isLocked('cabeca', __t.LOOKS.cabeca.opts.noia) && /MODO TESTE/.test(document.getElementById('natalSim').textContent)), 'modo teste mostra todos os cosméticos, com aviso');
+    await p.evaluate(() => document.querySelector('#natalLab [data-a="teste"]').click()); await wait(200);
+    // pular pra um desafio: começa no modo teste, sem armar os outros no caminho, e não soma nada
+    for (const [k, at, chk] of [['vt', 300, 'car'], ['uno', 700, 'uno'], ['noias', 900, 'thief']]) {
+      await p.evaluate(k => document.querySelector(`#natalLab [data-j="${k}"]`).click(), k);
+      let r = null;
+      for (let i = 0; i < 80; i++) { await wait(100); r = await p.evaluate(chk => { const L = __t.s.law; return { w: __t.s.wDist, on: !!L[chk], car: !!L.car, uno: !!L.uno, thief: !!L.thief, bikes: L.bikes.length, cheat: __t.cheat, hidden: document.getElementById('natalLab').hidden }; }, chk); if (r.on) break; }
+      ok(r.on && r.cheat && r.hidden && ['car', 'uno', 'thief'].filter(x => x !== chk).every(x => !r[x]) && !r.bikes, `pular pra "${k}": só esse desafio aparece, no modo teste, painel escondido`, r);
+      await p.evaluate(() => { __t.toStart(); });
+    }
+    ok(await p.evaluate(() => __t.NPROG.acum === 0 && __t.NATAL_ACHS.every(a => !__t.unlocked[a[0]])), 'desafios vistos pelo painel não somam progressão');
+    const after = await p.evaluate(() => { const ls = window.__realLS, o = {}; for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (!k.startsWith('grau80-natal:')) o[k] = ls.getItem(k); } return JSON.stringify(o); });
+    ok(before === after, 'ferramentas não tocam em nenhuma chave fora de grau80-natal:');
+    ok(!ext.length, 'nenhuma conexão externa durante as ferramentas', ext.slice(0, 3));
+    ok(!errs.length, 'sem erro de página (ferramentas)', errs.slice(0, 3));
+    await p.close();
+  }
+
+
+  console.log('— Modo Livre no laboratório com o modo teste (pedido do responsável)');
+  {
+    const { p, errs, ext } = await page(b);
+    await p.goto(ORIGIN + '/?natal', { waitUntil: 'load' }); await wait(1500);
+    const before = await p.evaluate(() => { const ls = window.__realLS, o = {}; for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (!k.startsWith('grau80-natal:')) o[k] = ls.getItem(k); } return JSON.stringify(o); });
+    const vis = await p.evaluate(() => ({ free: getComputedStyle(document.getElementById('goFree')).display !== 'none',
+      escondidos: ['goMulti', 'lobby', 'agenorBtn', 'navRank', 'fbBtn'].filter(id => document.getElementById(id)).map(id => [id, getComputedStyle(document.getElementById(id)).display]) }));
+    ok(vis.free, 'no laboratório o botão Modo Livre aparece');
+    ok(vis.escondidos.length >= 4 && vis.escondidos.every(x => x[1] === 'none') && await p.evaluate(() => [...document.querySelectorAll('.board')].every(e => getComputedStyle(e).display === 'none')),
+      'multiplayer, saguão, placar, ranking, Agenor/compras e feedback continuam escondidos', vis.escondidos);
+    // modo teste do jeito do jogador: digitar "agenor" no lobby
+    const achAntes = await p.evaluate(() => Object.keys(__t.unlocked).filter(k => __t.unlocked[k]).sort().join());
+    await p.evaluate(() => document.activeElement && document.activeElement.blur());
+    await p.keyboard.type('agenor'); await wait(300);
+    ok(await p.evaluate(() => __t.cheat), 'digitar "agenor" no lobby liga o modo teste');
+    const g = await p.evaluate(() => {
+      const fora = [];
+      for (const [cat, def] of Object.entries(__t.LOOKS)) for (const [k, o] of Object.entries(def.opts || {})) if (__t.isLocked(cat, o)) fora.push(cat + ':' + k);
+      const nat = [['bag', 'saco'], ['jersey', 'noel'], ['cabeca', 'noel'], ['frame', 'rudolph'], ['dog', 'rudolph'], ['cabeca', 'noia']].map(([c, k]) => c + ':' + k + '=' + (!!(__t.LOOKS[c] && __t.LOOKS[c].opts[k]) && !__t.isLocked(c, __t.LOOKS[c].opts[k])));
+      document.getElementById('navGarage').click(); __t.renderGarage();
+      const trav = [...document.querySelectorAll('#garage button.sw.locked, .garage button.sw.locked')].length;
+      return { fora, nat, trav };
+    });
+    ok(!g.fora.length, 'modo teste: todos os cosméticos liberados na garagem (normais e natalinos)', g.fora.slice(0, 5));
+    ok(g.nat.every(x => x.endsWith('=true')), 'natalinos presentes e liberados: saco, barriga, kit Noel, Motorizada Rudolph, Caramelo Rudolph, Nóia', g.nat);
+    ok(g.trav === 0, 'nenhum botão travado na garagem no modo teste', g.trav);
+    // equipa os natalinos e joga no Livre
+    await p.evaluate(() => { Object.assign(__t.pick, { cabeca: 'noel', frame: 'rudolph', dog: 'rudolph', bag: 'saco', jersey: 'noel' }); __t.applyLook(); __t.toStart(); });
+    await wait(300);
+    await p.evaluate(() => document.getElementById('goFree').click()); await wait(1500);
+    const lv = await p.evaluate(() => ({ modo: document.getElementById('hudMode').textContent, mode: __t.s.mode, nt: !!__t.s.nt, pick: [__t.pick.cabeca, __t.pick.frame, __t.pick.dog].join() }));
+    ok(lv.mode === 'ride' && /livre/i.test(lv.modo) && /teste/i.test(lv.modo), 'Modo Livre abre no laboratório, marcado como teste', lv);
+    ok(lv.nt && lv.pick === 'noel,rudolph,rudolph', 'cenário natalino e visual natalino também no Livre', lv);
+    await p.evaluate(() => { const s = __t.s; s.wStart = s.x - 60; }); await wait(1500);
+    await p.screenshot({ path: path.join(OUT, 'natal-livre-teste.png') });
+    await p.evaluate(() => { __t.s.wStart = __t.s.x - 105; }); await wait(2500);
+    await p.evaluate(() => { __t.setPause(false); __t.finish('landed'); }); await wait(1200);
+    const nada = await p.evaluate(() => ({ acum: __t.NPROG.acum, entregas: __t.NPROG.entregas, got: __t.NATAL_ACHS.filter(a => __t.unlocked[a[0]]).length, best: localStorage.getItem('grau80-best-livre'),
+      reais: Object.keys(__t.unlocked).filter(k => __t.unlocked[k]).sort().join() }));
+    ok(nada.acum === 0 && nada.entregas === 0 && nada.got === 0 && nada.reais === achAntes && !Number(nada.best), 'modo teste no Livre não grava progresso, conquista nem recorde', { ...nada, achAntes });
+    const after = await p.evaluate(() => { const ls = window.__realLS, o = {}; for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (!k.startsWith('grau80-natal:')) o[k] = ls.getItem(k); } return JSON.stringify(o); });
+    ok(before === after, 'Livre no laboratório não toca em nenhuma chave fora de grau80-natal:');
+    ok(!ext.length, 'nenhuma conexão externa no Livre do laboratório', ext.slice(0, 3));
+    ok(!errs.length, 'sem erro de página (Livre)', errs.slice(0, 3));
+    await p.close();
+  }
+
+  console.log('— Q01: pausa x tela de fim (ligado e desligado)');
+  for (const q of ['?natal', '']) {
+    const { p, errs } = await page(b);
+    await p.goto(ORIGIN + '/' + q, { waitUntil: 'load' }); await wait(1200);
+    const tag = q ? 'ligado' : 'desligado';
+    const vis = () => p.evaluate(() => ({ pause: !document.getElementById('pauseScreen').hidden, end: !document.getElementById('endScreen').hidden, start: !document.getElementById('startScreen').hidden, mode: __t.s.mode, paused: __t.paused }));
+    await p.evaluate(() => __t.begin('motoca')); await wait(300);
+    await p.evaluate(() => __t.setPause(true)); await wait(200);
+    let v = await vis(); ok(v.pause && !v.end, `${tag}: pausar mostra só a pausa`, v);
+    await p.keyboard.press('Escape'); await wait(300);
+    v = await vis(); ok(!v.pause && !v.end && v.start && v.mode === 'ready', `${tag}: ESC na pausa volta pra tela inicial sem pausa por cima`, v);
+    await p.evaluate(() => __t.begin('motoca')); await wait(200); await p.evaluate(() => __t.setPause(true)); await wait(100); await p.evaluate(() => __t.setPause(false)); await wait(100);
+    await p.evaluate(() => { __t.s.th = 1.7; }); // passa do ponto: a volta acaba pelo próprio jogo
+    for (let i = 0; i < 40 && !(await vis()).end; i++) await wait(100);
+    await wait(1500);
+    v = await vis(); ok(/^(over|dog)$/.test(v.mode) && v.end && !v.pause, `${tag}: fim da tentativa depois de continuar a pausa: tela de fim sem pausa`, v);
+    ok(await p.evaluate(() => !__t.setPause(true) && document.getElementById('pauseScreen').hidden), `${tag}: com a volta encerrada a pausa não abre`);
+    await p.evaluate(() => document.getElementById('goAgain') ? document.getElementById('goAgain').click() : __t.begin('motoca')); await wait(400);
+    v = await vis(); ok(v.mode === 'ride' && !v.end && !v.pause, `${tag}: de novo: nova volta limpa`, v);
+    await p.evaluate(() => __t.toStart()); await wait(300);
+    v = await vis(); ok(v.start && !v.end && !v.pause, `${tag}: voltar ao lobby limpa tudo`, v);
+    ok(!errs.length, `sem erro de página (Q01 ${tag})`, errs.slice(0, 3));
+    await p.close();
+  }
+
+  console.log('— equivalência quadro a quadro: física e colisão com o Natal ligado x desligado');
+  {
+    // relógio virtual e sorteio com semente fixa nos dois; mesma partida com piloto automático do modo teste
+    async function vsession(q) {
+      const p = await (await b.createBrowserContext()).newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+      await p.evaluateOnNewDocument((real, nat) => {
+        sessionStorage.setItem('grau80-natal-lab', '1');
+        for (const k in real) localStorage.setItem(k, real[k]); for (const k in nat) localStorage.setItem(k, nat[k]);
+        localStorage.setItem('grau80-musica', 'off'); localStorage.setItem('grau80-natal:grau80-musica', 'off');
+        const look = '{"model":"caicara","frame":"agua"}'; localStorage.setItem('grau80-look', look); localStorage.setItem('grau80-natal:grau80-look', look); // mesma bike nos dois
+        let seed = 4242; Math.random = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
+        window.__vt = 1000; const qq = []; performance.now = () => window.__vt; Date.now = () => 1765500000000 + window.__vt;
+        window.requestAnimationFrame = cb => { qq.push(cb); return qq.length; };
+        window.__tick = ms => { window.__vt += ms; const cbs = qq.splice(0); for (const cb of cbs) cb(window.__vt); };
+      }, REAL, NAT);
+      await p.setViewport({ width: 1280, height: 720 });
+      await p.goto(ORIGIN + '/' + q, { waitUntil: 'load' });
+      await p.evaluate(() => { for (let i = 0; i < 30; i++) window.__tick(1000 / 60); });
+      return { p, errs };
+    }
+    async function run(q, modo = 'motoca') {
+      const c = await vsession(q);
+      const log = await c.p.evaluate(modo => {
+        let wmax = 0; const out = [], r = v => v == null ? null : Math.round(v * 1e6) / 1e6, o = x => x ? [r(x.x), r(x.v), x.state, r(x.flat)] : null;
+        const snap = () => { const s = __t.s, L = s.law; return [r(s.x), r(s.v), r(s.th), r(s.om), r(s.wDist), s.mode, s.reason, o(L.car), L.bikes.map(o), o(L.fuga), o(L.thief), o(L.uno),
+          s.pack.dogs.map(o), s.kite ? [r(s.kite.kx), r(s.kite.ky), s.kite.cut] : null, [L.carDone, L.esqDone, L.unoDone, L.thiefDone, L.carEscaped, L.esqEscaped, L.thiefEscaped, L.unoBeaten].join()].join('|'); };
+        __t.toggleCheat(); __t.begin(modo);
+        for (let i = 0; i < 90; i++) window.__tick(1000 / 60);
+        __t.s.wStart -= 80; // perto dos caramelos e da primeira entrega (no Natal)
+        for (let i = 0; i < 3600; i++) { window.__tick(1000 / 60); if (i % 2 === 0) out.push(snap()); wmax = Math.max(wmax, __t.s.wDist); if (i === 1500) __t.s.wStart -= 150; if (i === 2700) __t.s.wStart -= 330; }
+        __t.toggleCheat(); __t.s.th = 1.75; // sem piloto automático e passando do ponto: a volta acaba igual nos dois
+        for (let i = 0; i < 300 && __t.s.mode !== 'over'; i++) { window.__tick(1000 / 60); out.push(snap()); }
+        window.__wmax = wmax; return out;
+      }, modo);
+      const extra = await c.p.evaluate(() => ({ ent: __t.s.nt ? __t.s.nt.ent : -1, wmax: Math.round(window.__wmax) }));
+      await c.p.close();
+      return { log, errs: c.errs, extra };
+    }
+    const OFF = await run(''), ON = await run('?natal');
+    ok(!OFF.errs.length && !ON.errs.length, 'nenhum erro de JavaScript nas duas partidas', [...OFF.errs, ...ON.errs].slice(0, 3));
+    ok(OFF.log.length === ON.log.length, 'mesmo número de quadros até o fim da volta', [OFF.log.length, ON.log.length]);
+    let d = -1; for (let i = 0; i < Math.min(OFF.log.length, ON.log.length); i++) if (OFF.log[i] !== ON.log[i]) { d = i; break; }
+    ok(d === -1, 'estado idêntico em todos os quadros: posição, velocidade, ângulo, giro, grau, desafios, caramelos, pipa e fim', d === -1 ? OFF.log.length + ' quadros' : { i: d, off: OFF.log[d], on: ON.log[d] });
+    const last = ON.log[ON.log.length - 1].split('|');
+    ok(last[5] === 'over' && ON.extra.ent >= 2, 'a volta comparada passa por entregas do Natal e termina pelo jogo', { fim: last[5], motivo: last[6], entregas: ON.extra.ent });
+    console.log('    comparado até ' + ON.extra.wmax + ' m de grau, ' + ON.log.length + ' quadros');
+    const LOFF = await run('', 'livre'), LON = await run('?natal', 'livre');
+    let dl = -1; for (let i = 0; i < Math.min(LOFF.log.length, LON.log.length); i++) if (LOFF.log[i] !== LON.log[i]) { dl = i; break; }
+    ok(LOFF.log.length === LON.log.length && dl === -1 && !LOFF.errs.length && !LON.errs.length, 'Modo Livre: estado idêntico quadro a quadro com o Natal ligado e desligado', dl === -1 ? LON.log.length + ' quadros' : { i: dl, off: LOFF.log[dl], on: LON.log[dl] });
+  }
+
+  console.log('— desempenho do desenho com e sem Natal (relógio virtual, 1280×720, sem GPU)');
+  {
+    // as duas páginas ficam abertas e são medidas alternadas, 5 vezes; vale o menor tempo de cada cena (o ruído da máquina só soma)
+    const pg = {};
+    for (const q of ['', '?natal']) {
+      const p = await (await b.createBrowserContext()).newPage();
+      await p.evaluateOnNewDocument((real, nat) => {
+        sessionStorage.setItem('grau80-natal-lab', '1'); for (const k in real) localStorage.setItem(k, real[k]); for (const k in nat) localStorage.setItem(k, nat[k]);
+        window.__vt = 1000; const qq = []; performance.now = () => window.__vt; window.requestAnimationFrame = cb => { qq.push(cb); return qq.length; };
+        window.__tick = ms => { window.__vt += ms; const cbs = qq.splice(0); for (const cb of cbs) cb(window.__vt); };
+      }, REAL, NAT);
+      await p.setViewport({ width: 1280, height: 720 }); await p.goto(ORIGIN + '/' + q, { waitUntil: 'load' });
+      pg[q ? 'ligado' : 'desligado'] = p;
+    }
+    const AT = [0, 92, 300]; // saída da pastelaria, entrega com grupo e caramelos, viatura
+    const res = { desligado: [1e9, 1e9, 1e9], ligado: [1e9, 1e9, 1e9] };
+    for (let rep = 0; rep < 5; rep++) for (let k = 0; k < AT.length; k++) for (const nm of ['desligado', 'ligado']) {
+      const v = await pg[nm].evaluate(at => {
+        if (!__t.cheat) __t.toggleCheat(); __t.begin('motoca'); for (let i = 0; i < 90; i++) window.__tick(1000 / 60); __t.s.wStart -= at; for (let i = 0; i < 30; i++) window.__tick(1000 / 60);
+        const a = Date.now(); for (let i = 0; i < 150; i++) window.__tick(1000 / 60); return (Date.now() - a) / 150;
+      }, AT[k]);
+      res[nm][k] = Math.min(res[nm][k], +v.toFixed(2));
+    }
+    for (const p of Object.values(pg)) await p.close();
+    console.log('    ms por quadro, menor de 5 (saída, entrega, viatura): desligado ' + res.desligado.join(' / ') + ' · ligado ' + res.ligado.join(' / '));
+    ok(res.ligado.every(x => x < 16.7), 'com Natal cabe em 60 quadros por segundo nas três cenas', res);
+    // a diferença ligado x desligado varia muito com a carga da máquina (rodadas de 0 a 4 ms na mesma cena); o critério fixo é o orçamento
+    console.log('    diferença (ligado − desligado): ' + res.ligado.map((x, i) => (x - res.desligado[i]).toFixed(2)).join(' / ') + ' ms');
+    ok(res.ligado.every(x => x < 8.3), 'com Natal cada cena usa menos da metade do quadro de 60 qps (8,3 ms)', res);
   }
 
   console.log('— atalho /natal/');
