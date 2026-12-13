@@ -64,11 +64,15 @@ async function until(p, fn, arg, ms = 15000) { const t0 = Date.now(); while (Dat
       await wait(100); }
     ok(saiu || reconectou, 'queda de C percebida (A viu C sair, ou C já reconectou antes)', { saiu, reconectou }); }
   ok(await until(A.p, id => Object.keys(__t.room.members).length === 3 && !!__t.room.members[id], cId, 30000), 'C volta sozinho quando a conexão volta');
-  const est = [];
-  for (const X of P) est.push(await X.p.evaluate(() => ({ code: __t.room.code, n: Object.keys(__t.room.members).length, ids: Object.keys(__t.room.members), remotos: __t.remotes.size, open: __t.rt.open })));
-  const coerente = est.every(e => e.code === est[0].code && e.n === 3 && new Set(e.ids).size === 3 && e.ids.includes(cId) && e.remotos <= 2 && e.open)
-    && est.every(e => [...e.ids].sort().join() === [...est[0].ids].sort().join());
-  ok(coerente, 'depois da volta: os 3 na mesma sala, mesma lista de membros, sem duplicata', est.map(e => ({ n: e.n, remotos: e.remotos })));
+  // cada cliente recebe a volta no seu tempo: espera até 10 s pela convergência (e mede), depois confere a coerência
+  let est = [], coerente = false; const tc = Date.now();
+  while (Date.now() - tc < 10000) {
+    est = []; for (const X of P) est.push(await X.p.evaluate(() => ({ code: __t.room.code, n: Object.keys(__t.room.members).length, ids: Object.keys(__t.room.members), remotos: __t.remotes.size, open: __t.rt.open })));
+    coerente = est.every(e => e.code === est[0].code && e.n === 3 && new Set(e.ids).size === 3 && e.ids.includes(cId) && e.remotos <= 2 && e.open)
+      && est.every(e => [...e.ids].sort().join() === [...est[0].ids].sort().join());
+    if (coerente) break; await wait(250);
+  }
+  ok(coerente, 'depois da volta: os 3 na mesma sala, mesma lista de membros, sem duplicata', { convergiu_ms: coerente ? Date.now() - tc : -1, n: est.map(e => e.n) });
 
   // B sai
   await B.p.evaluate(() => __t.leaveRoom());
