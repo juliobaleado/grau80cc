@@ -1,10 +1,12 @@
-# Roteiro de validação manual no S23 · candidata `natal-cv1` (commit 2959929)
+# Roteiro de validação manual no S23 · candidata `natal-cv2` (commit 1d638ad)
+
+> **13/12/2026:** a candidata passou a ser a `natal-cv2` (commit `1d638ad`). Ela é a `natal-cv1` (`2959929`) mais a mudança da Motorizada Rudolph pedida pelo Chefe: nas bicicletas, o nariz fica na frente do topo da coluna de direção e os chifres logo acima; na Titânica, os chifres ficam em cima da carenagem do farol. O resto do jogo é idêntico. A `natal-cv1` fica só como registro histórico.
 
 Leva cerca de 40 min. Marque com `x`. O que der errado vai em **Defeitos**, no fim.
 
 ## Preparação
 
-- [ ] No PC, em `C:\web\curtts\grau80cc-natal`, na branch `natal` (o `index.html` é o mesmo da tag `natal-cv1`), rode `node natal/servir.cjs`. O servidor só atende a rede local. Anote o endereço que ele mostra.
+- [ ] No PC, em `C:\web\curtts\grau80cc-natal`, na branch `natal` (o `index.html` é o mesmo da tag `natal-cv2`), rode `node natal/servir.cjs`. O servidor só atende a rede local. Anote o endereço que ele mostra.
 - [ ] No S23, no mesmo Wi-Fi, use o Chrome em **aba anônima**. Assim o jogador começa do zero.
 - [ ] Celular deitado, brilho normal, bateria acima de 30%, sem economia de energia.
 
@@ -29,7 +31,12 @@ Leva cerca de 40 min. Marque com `x`. O que der errado vai em **Defeitos**, no f
 - [ ] Entrega aos 100, 500 e 1.000 m: braço, presentes, crianças e caramelos.
 - [ ] Desafios: pipa estrela (as luzes caem no corte), caramelos com feltro e bandana, gato saindo da caixa, viatura com boneco de neve e balão nevado, ROCAM enfeitada (estrela na líder), fuga, Uno Rudolph (sela, placa), ladrões (parrudo × magrelo, saco "PERDEU, NOEL!"), lombadas de bengala.
 - [ ] Nenhuma decoração parece obstáculo ou colisão. A lombada continua lendo como lombada.
-- [ ] Rudolph, Nóia e Papai Noel: ficam bem no grau alto e de pé. Na Titânica, o nariz encostar no capacete no grau extremo foi aceito.
+- [ ] Rudolph, Nóia e Papai Noel: ficam bem no grau alto e de pé.
+- [ ] **Motorizada Rudolph (nova na cv2), em cada bike** (garagem › Cor da bike › Motorizada Rudolph):
+  - [ ] Circuleira, XRrôna e Nórdica: o nariz vermelho fica na frente do topo da coluna de direção, onde seria o farol, e os chifres saem logo acima dele, na frente do guidão. Nada fica em cima da roda.
+  - [ ] Titânica: os chifres ficam em cima da carenagem do farol, e o nariz continua na ponta do farol. Passar por cima da cabeça do piloto no grau alto é aceito.
+  - [ ] Litorânea, Pó-pop e Robozão: iguais à cv1.
+  - [ ] Nenhuma mão ou braço fica coberto pelos chifres.
 
 ## 4. Persistência
 
