@@ -41,6 +41,53 @@
 
 ---
 
+## 0. Decisões do Chefe sobre N1–N11 (13/12, depois da revisão 2)
+
+A direção técnica e funcional está aprovada. **A implementação depende de dois gates:** o teste físico no S23 e a confirmação do fechamento do G1 pelo Chefe.
+
+| # | Decisão |
+|---|---|
+| N1 | `?natal` não ativa a temporada no público; `/natal/` pode redirecionar para o jogo. |
+| N2 | Início preferido em **20/12**, com 21 ou 22/12 como alternativas. Pelo menos **3 dias completos** de estabilidade depois de a 1.9.2 estar publicada e verificada, sem incidente crítico aberto. Se preciso, adiar. |
+| N3 | O evento pode começar no site independentemente do app. |
+| N4 | F4.0 aprovada. Se for preciso uma RPC no Supabase, apresentar antes o SQL, as permissões, o impacto, os testes e a reversão. |
+| N5 | Sem referência confiável de horário, a temporada não liga e o jogo normal continua. **Testes adicionais:** relógio alterado à mão, aparelho reiniciado, cache vencido e servidor indisponível. |
+| N6 | Entregas e progressão sazonal **só no Motoca**; ambientação em todos os modos. |
+| N7 | Tela de encerramento com "O Natal acabou, os presentes ficam" e a lista dos itens ganhos. |
+| N8 | Uma informação **discreta** sobre o armazenamento local, nas configurações ou no perfil. Sem aviso recorrente e sem prometer sincronização. |
+| N9 | O aviso de atualização vai **na mesma release do Natal**, sem release intermediária. |
+| N10 | Autorização individual para merge, deploy, envio à Play, mudança na configuração pública e mudança no Supabase. |
+| N11 | O laboratório continua como ferramenta interna, nunca no pacote público. |
+
+**Sobre o aviso de atualização:**
+
+- A API oficial da Play está aprovada em conceito.
+- Antes de instalar o plugin, apresentar: nome e versão, compatibilidade com o Capacitor 8, manutenção, dependências e permissões, impacto no pacote, testes e alternativa se falhar.
+- O aviso não obrigatório é dispensável e nunca aparece durante uma partida.
+- **Não subir o `minimo` artificialmente** para empurrar a atualização natalina. A recomendação U5 do plano do aviso fica **revogada**.
+
+**Critérios complementares:**
+
+- O kill switch desliga a temporada, não os itens.
+- Nenhum rollback apaga progresso ou direito a recompensa.
+- Validar a sala mista e o modo infantil.
+- Preservar as compras e o fluxo `syncOwned`.
+- Manter os 3 idiomas.
+- Preservar a baseline pública e as correções de contraste posteriores à RC12.
+
+**Estimativa atualizada com o aviso de atualização embutido: 30–44 h.** São as 22–32 h do Natal (seção 1.1) mais 8–12 h do aviso:
+
+| Bloco do aviso | Horas |
+|---|---|
+| Avaliação do plugin | 1–2 |
+| Integração nativa e build | 2–3 |
+| Interface, dispensa e frequência | 2–3 |
+| Testes simulados e no S23 | 3–4 |
+
+**Prioridade nova (13/12):** o Chefe pediu para avaliar uma atualização estrutural com o Cloud Profile antes da ativação do Natal, com o Natal embutido e desligado. Essa avaliação está no plano consolidado de execução (em preparação). Este plano do Natal continua válido como o bloco "temporada" daquele plano.
+
+---
+
 ## 1. Conceito: temporada, não modo
 
 Durante o evento:
