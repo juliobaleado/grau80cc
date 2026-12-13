@@ -10,6 +10,7 @@ const j = html.lastIndexOf('})();');
 html = html.slice(0, j) + 'window.__t = { begin, finish, stepNatal, setPause, toggleCheat, isLocked, renderGarage, applyLook, natalSim, natalZera, natalLabJump, NLAB, LOOKS, WACHS, NATAL_ACHS, get NPROG() { return NPROG; }, get unlocked() { return unlocked; }, get cheat() { return cheat; }, get s() { return s; }, get pick() { return pick; }, get HAT() { return HAT; }, get JERSEY() { return JERSEY; }, get paused() { return paused; }, toStart, natalRudPts, rudChifres, RUDA, GEO };\n' +
   // desenho isolado da moto com o piloto (rodada 3): limpa o canvas e chama o mesmo drawBike do jogo
   'window.__draw = o => { if (!cheat) toggleCheat(); Object.assign(pick, o.look); applyLook(); s.th = o.th || 0; s.stand = o.stand || 0; s.pull = 0; s.flame = 0; C.setTransform(DPR, 0, 0, DPR, 0, 0); C.clearRect(0, 0, W, H); drawBike(o.x || 400, o.y || 450, o.S || 220); const d = C.getImageData(0, 0, cv.width, cv.height).data, cnt = {}; for (const [k, c] of Object.entries(o.cores || {})) { let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === c[0] && d[i + 1] === c[1] && d[i + 2] === c[2] && d[i + 3] === 255) n++; cnt[k] = n; } return cnt; };\n' + html.slice(j);
+html = html.replace(/(const sy = wy => yC - wy \* S;)/, '$1 window.__cam = { BX, S, yC, x: s.x };'); // câmera (contraste das lombadas)
 html = html.slice(0, html.lastIndexOf('})();')) + require('./natal-folga.js') + html.slice(html.lastIndexOf('})();')); // folga visual (rodada 4)
 const PORT = 8841;
 const srv = http.createServer((q, r) => {
@@ -347,7 +348,11 @@ async function page(b, { gate = true } = {}) {
     const pc = await p.evaluate(c => window.__draw({ look: { model: 'monark', frame: 'rudolph', cabeca: 'capacete' }, th: 0, cores: c }), { FRENTE: [201, 141, 82], TRAS: [107, 66, 36] });
     ok(pc.FRENTE > 100 && pc.TRAS > 40, 'A10.1: os dois chifres aparecem na tela (cores diferentes)', pc);
     const an = await p.evaluate(() => Object.keys(__t.LOOKS.model.opts).map(m => { const a = __t.RUDA[m], h = __t.GEO[m].hand; return { m, frente: +(a.nose[0] - h[0]).toFixed(2), raiz: +(a.base[0] - h[0]).toFixed(2), ang: Math.round(a.ang * 180 / Math.PI), len: a.len, nose: a.nose.join() }; }));
-    ok(an.every(a => a.frente >= 0.2 && a.raiz >= 0.15 && a.ang >= 38 && a.ang <= 46), 'A10: em todo modelo o nariz fica na frente do farol e a galhada nasce à frente do guidão, inclinada 38° a 46° pra frente', an);
+    ok(an.every(a => a.frente >= 0.2 && a.raiz >= 0.15 && (a.m === 'bruno' ? a.ang >= 25 && a.ang <= 35 : a.ang >= 38 && a.ang <= 46)), 'A10: em todo modelo o nariz fica na frente do farol e a galhada nasce à frente do guidão, inclinada 38° a 46° pra frente (Titânica: 25° a 35°, presa no garfo)', an);
+    const fg = await p.evaluate(() => window.__rudFolga({ modelos: ['bruno'], semNariz: true }));
+    console.log('    Titânica 99, galhada no garfo, 0° a 78°: folga mínima ' + fg.bruno.cab + ' m (' + JSON.stringify(fg.bruno.ondeCab) + ') · nariz (ponta do farol): ' + fol.bruno.cab + ' m');
+    ok(fg.bruno.cab >= ALVO && fg.bruno.braco >= ALVO, 'rodada final: Titânica 99 com a galhada presa no garfo: folga visual ≥ 7 cm da galhada até o capacete, o gorro e a cabeça do Nóia de 0° a 78°', fg.bruno);
+    ok(await p.evaluate(() => __t.RUDA.bruno.base[1] < 0.45 && !!__t.RUDA.bruno.garfo && __t.RUDA.bruno.nose.join() === '1.282,0.635'), 'rodada final: na Titânica a galhada nasce no garfo (mais baixa) e o nariz continua na ponta do farol');
     ok(new Set(an.map(a => a.nose)).size === an.length, 'A10: ancoragem própria por modelo (nenhum ponto universal)', an.map(a => a.m + ' ' + a.nose));
     // A09: o Nóia não é o piloto recolorido: nenhum pixel com a pele do piloto, corpo de pelo verde e suéter creme
     const PELE = [201, 143, 98], PELO = [76, 138, 42], SUET = [239, 228, 204], VERM = [122, 10, 20];
@@ -437,25 +442,50 @@ async function page(b, { gate = true } = {}) {
       const r = await c.p.evaluate((k, at) => {
         const R = v => typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v, J = o => JSON.stringify(o, (key, v) => R(v));
         __t.toggleCheat(); __t.begin('motoca'); for (let i = 0; i < 900 && !(__t.s.mode === 'ride' && __t.s.active); i++) window.__tick(1000 / 60);
-        const s = __t.s, L = s.law; s.wStart = s.x - at; s.kiteDone = true; s.pack.spawned = true;
+        const s = __t.s, L = s.law; s.wStart = s.x - at; s.kiteDone = k !== 'pipa'; s.pack.spawned = k !== 'caramelos';
         L.carDone = k !== 'vt'; L.esqDone = k !== 'rocam'; L.unoDone = k !== 'uno'; L.thiefDone = k !== 'noias';
-        const out = []; let visto = 0, t0 = Date.now(), n = 0;
+        const out = []; let visto = 0, gato = 0, t0 = Date.now(), n = 0;
         for (let i = 0; i < 1100 && s.mode === 'ride'; i++) {
           window.__tick(1000 / 60); n++;
-          const o = { vt: L.car, rocam: L.bikes, uno: L.uno, noias: L.thief }[k];
+          const o = { vt: L.car, rocam: L.bikes, uno: L.uno, noias: L.thief, pipa: s.kite, caramelos: s.pack.cat || s.pack.dogs.filter(d => d.state !== 'sleep'), lombada: s.bumps.filter(b => Math.abs(b - s.x) < 15) }[k];
           if (o && (!Array.isArray(o) || o.length)) visto++;
+          if (s.pack.cat) gato++;
           out.push(J([s.x, s.v, s.th, s.om, s.wDist, s.mode, s.reason, L, s.pack, s.kite, s.bumps]));
         }
-        return { out, visto, ms: (Date.now() - t0) / n };
+        return { out, visto, gato, ms: (Date.now() - t0) / n };
       }, k, at);
       await c.p.close(); return { ...r, errs: c.errs };
     }
-    const A12 = { vt: 288, rocam: 488, uno: 688, noias: 888 };
+    // E10: a lombada de bengala doce tem que continuar lendo como obstáculo, nem mais escondida nem chamativa demais:
+    // contraste de luminância (Weber) da lombada contra o asfalto ao lado, no próprio canvas do jogo, ligado x desligado
+    async function lomb(q) {
+      const c = await vsession(q);
+      const r = await c.p.evaluate(() => {
+        __t.toggleCheat(); __t.begin('motoca'); for (let i = 0; i < 900 && !(__t.s.mode === 'ride' && __t.s.active); i++) window.__tick(1000 / 60);
+        const s = __t.s, L = s.law; s.wStart = s.x - 30; s.kiteDone = true; s.pack.spawned = true; L.carDone = L.esqDone = L.unoDone = L.thiefDone = true;
+        const cv = document.getElementById('cv'), g = cv.getContext('2d'), k = cv.width / cv.clientWidth, lum = (d) => { let t = 0, n = 0; for (let i = 0; i < d.length; i += 4) { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; t += 0.2126 * f(d[i]) + 0.7152 * f(d[i + 1]) + 0.0722 * f(d[i + 2]); n++; } return t / n; };
+        const W = []; let amostras = 0;
+        for (let i = 0; i < 900 && amostras < 20; i++) {
+          window.__tick(1000 / 60); if (i % 10) continue; const cam = window.__cam;
+          for (const b of s.bumps) { const x = cam.BX + (b - cam.x) * cam.S; if (x < 80 || x > cv.clientWidth - 160) continue;
+            const S = cam.S, y = cam.yC, px = v => Math.round(v * k);
+            const lb = lum(g.getImageData(px(x - 0.12 * S), px(y - 0.035 * S), Math.max(1, px(0.24 * S)), Math.max(1, px(0.03 * S))).data);
+            const lr = lum(g.getImageData(px(x + 0.45 * S), px(y - 0.035 * S), Math.max(1, px(0.24 * S)), Math.max(1, px(0.03 * S))).data);
+            W.push((lr - lb) / Math.max(lb, lr)); amostras++; }
+        }
+        W.sort((a, b) => a - b); return { n: W.length, med: W[W.length >> 1] };
+      });
+      await c.p.close(); return { ...r, errs: c.errs };
+    }
+    const LO = await lomb(''), LN = await lomb('?natal'), razao = Math.abs(LN.med) / Math.abs(LO.med); // intensidade do contraste (a borda escura e a silhueta são as mesmas; por dentro as listras são mais claras que o asfalto)
+    console.log('    lombada: contraste com o asfalto (Weber, mediana de ' + LO.n + '/' + LN.n + ' amostras) desligado ' + LO.med.toFixed(3) + ' · ligado ' + LN.med.toFixed(3) + ' · razão das intensidades ' + razao.toFixed(2) + ' (borda escura e silhueta idênticas)');
+    ok(LO.n >= 5 && LN.n >= 5 && razao >= 0.75 && razao <= 1.33 && !LO.errs.length && !LN.errs.length, 'E10: lombada de bengala doce com intensidade de contraste contra o asfalto equivalente à da lombada normal (razão entre 0,75 e 1,33): nem mais escondida nem mais chamativa', { desligado: LO.med, ligado: LN.med });
+    const A12 = { pipa: 8, caramelos: 86, vt: 288, rocam: 488, uno: 688, noias: 888, lombada: 30 };
     for (const [k, at] of Object.entries(A12)) {
       const off = await cena('', k, at), on = await cena('?natal', k, at);
       let d = -1; for (let i = 0; i < Math.min(off.out.length, on.out.length); i++) if (off.out[i] !== on.out[i]) { d = i; break; }
-      ok(!off.errs.length && !on.errs.length && off.out.length === on.out.length && d === -1 && on.visto > 300,
-        `A12 ${k}: desafio decorado com posição, estado, faixa e colisão idênticos quadro a quadro (${on.out.length} quadros, desafio em cena em ${on.visto})`,
+      ok(!off.errs.length && !on.errs.length && off.out.length === on.out.length && d === -1 && on.visto > (k === 'pipa' ? 60 : 300) && (k !== 'caramelos' || on.gato > 20),
+        `A12 ${k}: desafio decorado com posição, estado, faixa e colisão idênticos quadro a quadro (${on.out.length} quadros, desafio em cena em ${on.visto}${k === 'caramelos' ? ', gato da caixa em ' + on.gato : ''})`,
         d === -1 ? undefined : { i: d, off: off.out[d].slice(0, 300), on: on.out[d].slice(0, 300), errs: [...off.errs, ...on.errs].slice(0, 2) });
     }
   }

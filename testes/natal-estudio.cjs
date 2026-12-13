@@ -124,6 +124,12 @@ const errs = [];
     const r = await draw({ look, th: 0, S: 520, x: 60, y: 560, marcas });
     await shot(`rudperto-${m}.png`, { x: Math.max(0, r.hand[0] - 140), y: Math.max(0, r.hand[1] - 260), width: 560, height: 420 });
   }
+  // 1c. Titânica 99 (galhada presa no garfo): varredura do grau de 0° a 78° com capacete, gorro do Papai Noel e cabeça do Nóia
+  if (QUAIS.includes('titanica')) for (const [cab, look] of [['capacete', { model: 'bruno', frame: 'rudolph', cabeca: 'capacete', jersey: 'azul', bag: 'keetute', helmet: 'branco' }],
+    ['noel', { model: 'bruno', frame: 'rudolph', cabeca: 'noel', jersey: 'noel', bag: 'saco', shorts: 'vermelha' }], ['noia', { model: 'bruno', frame: 'rudolph', cabeca: 'noia' }]]) for (const g of [0, 20, 40, 60, 70, 78]) {
+    const r = await draw({ look, th: g * Math.PI / 180, S: 300, x: 470, y: 640 });
+    await shot(`titanica-${cab}-${String(g).padStart(2, '0')}.png`, { x: Math.min(1280 - 460, Math.max(0, r.head[0] - 150)), y: Math.min(720 - 460, Math.max(0, r.head[1] - 120)), width: 460, height: 460 });
+  }
   // 2. Nóia do Natal: corpo inteiro e de perto, em repouso, no grau e em pé (Puxa)
   if (QUAIS.includes('noia')) for (const m of ['monark', 'bikelete', 'gs']) for (const [nome, th, stand] of [['repouso', 0, 0], ['grau', GRAU, 0], ['em-pe', 0.9, 1]]) {
     const look = { model: m, frame: m === 'gs' ? 'azul' : 'ferrari', cabeca: 'noia' };

@@ -37,7 +37,7 @@ window.__rudFolga = (opt = {}) => {
   const prev = Object.assign({}, pick), out = {};
   for (const m of opt.modelos || Object.keys(LOOKS.model.opts)) {
     Object.assign(pick, { model: m, frame: 'rudolph' }); applyLook();
-    const G = GEO[m], P = natalRudPts(), res = { cab: 9, braco: 9, ondeCab: null };
+    const G = GEO[m], P = opt.semNariz ? natalRudPts().slice(1) : natalRudPts(), res = { cab: 9, braco: 9, ondeCab: null };
     for (const nm of Object.keys(CAB)) if (!opt.cabecas || opt.cabecas.includes(nm)) res[nm] = 9;
     for (let th = 0; th <= TH + 1e-9; th += PASSO) for (const st of [0, 0.5, 1]) {
       const lean = -th * 0.6 - st * 0.2, ta = lean - 0.5, hip = [G.hip[0] - st * 0.14, G.hip[1] + st * 0.17];
