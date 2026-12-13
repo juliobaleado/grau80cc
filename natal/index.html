@@ -5785,17 +5785,19 @@ html.kid #fbBtn { display: none !important; }
   // Motorizada Rudolph: a frente da moto vira a cabeça de uma rena correndo de cabeça baixa. Desenhada no quadro da moto,
   // logo depois do quadro e antes do piloto (ângulo fixo na moto; se a cabeça do piloto passa perto, ela fica na frente,
   // como já acontece com o farol). Folga visual medida de borda a borda em testes/natal-folga.js. O nariz vermelho fica na ponta
-  // do farol e a galhada nasce em cima dele, à frente do guidão, inclinada ~45° pra frente (longe das mãos e da cabeça).
+  // do farol e a galhada nasce logo acima dele, à frente do guidão, inclinada ~45° pra frente. Nas bicicletas o farolete fica
+  // na frente do topo da caixa de direção; na Titânica a galhada fica em cima da carenagem do farol (pedido do Chefe em
+  // 13/12: pode passar por cima da cabeça do piloto no grau alto).
   // Ancoragem medida modelo a modelo na grade do estúdio (testes/natal-estudio.cjs), no referencial da moto (eixo traseiro
   // em 0,0, metros, y pra cima). As bicicletas não têm farol: ganham um farolete na carcaça marrom, preso na caixa de direção.
   //   lamp: farolete [x, y, raio] (só bicicletas) · mount: onde a braçadeira prende · nose: centro do nariz · base: raiz da
   //   galhada · len: comprimento da galhada · ang: inclinação (rad, a partir da horizontal pra frente) · clamp: braçadeira até a carenagem
   const RUDA = {
     caicara: { lamp: [1.235, 0.585, 0.05], mount: [1.19, 0.6], nose: [1.3, 0.585], base: [1.23, 0.632], len: 0.34, ang: 0.79 },
-    monark: { lamp: [1.115, 0.405, 0.052], mount: [0.895, 0.44], nose: [1.182, 0.405], base: [1.14, 0.43], len: 0.29, ang: 0.7 },
-    xr: { lamp: [1.09, 0.45, 0.052], mount: [0.9, 0.48], nose: [1.157, 0.45], base: [1.115, 0.475], len: 0.29, ang: 0.71 },
-    bikelete: { lamp: [1.165, 0.35, 0.052], mount: [0.94, 0.4], nose: [1.232, 0.35], base: [1.212, 0.37], len: 0.28, ang: 0.69 },
-    bruno: { nose: [1.282, 0.635], base: [1.225, 0.39], len: 0.29, ang: 0.5, garfo: [1.204, 0.41, -1.09] }, // exceção: galhada presa no garfo, mais baixa (folga do capacete no grau alto)
+    monark: { lamp: [0.95, 0.54, 0.052], mount: [0.862, 0.52], nose: [1.017, 0.54], base: [0.96, 0.588], len: 0.29, ang: 0.8 }, // farolete na frente do topo da caixa de direção, galhada logo acima
+    xr: { lamp: [0.968, 0.568, 0.052], mount: [0.878, 0.555], nose: [1.035, 0.568], base: [0.975, 0.616], len: 0.29, ang: 0.8 },
+    bikelete: { lamp: [0.98, 0.548, 0.052], mount: [0.874, 0.52], nose: [1.047, 0.548], base: [0.99, 0.596], len: 0.28, ang: 0.8 },
+    bruno: { nose: [1.282, 0.635], base: [1.13, 0.85], len: 0.3, ang: 0.8 }, // galhada em cima da carenagem do farol, à frente do guidão
     pop2: { nose: [1.325, 0.69], base: [1.298, 0.8], len: 0.34, ang: 0.7, clamp: [1.252, 0.812] },
     gs: { nose: [1.592, 0.74], base: [1.52, 0.83], len: 0.42, ang: 0.79 }
   };

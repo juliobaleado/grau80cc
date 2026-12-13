@@ -333,11 +333,8 @@ async function page(b, { gate = true } = {}) {
     // farol): lá o alvo vale até 60°, e acima disso a galhada fica atrás do piloto (conferido pelos pixels do capacete)
     const fol = await p.evaluate(() => window.__rudFolga());
     console.log('    folga mínima (m), 0° a 78°: ' + Object.entries(fol).map(([m, f]) => m + ' ' + f.cab + ' (' + f.ondeCab.cabeca + ' ' + f.ondeCab.grau + '°)').join(' · '));
-    const ALVO = 0.07, fora = ['bruno'];
-    ok(Object.entries(fol).every(([m, f]) => fora.includes(m) || f.cab >= ALVO), 'A10.1: folga visual ≥ 7 cm da galhada e do nariz até capacete/aba, gorro e cabeça do Nóia, 0° a 78°, sentado e em pé (6 modelos)', Object.fromEntries(Object.entries(fol).map(([m, f]) => [m, f.cab])));
+    const ALVO = 0.07; // 13/12: o Chefe aceitou a galhada passando por cima da cabeça no grau alto (a folga da cabeça só é registrada)
     ok(Object.values(fol).every(f => f.braco >= ALVO), 'A10.1: folga visual ≥ 7 cm até o braço e a mão em todos os modelos', Object.fromEntries(Object.entries(fol).map(([m, f]) => [m, f.braco])));
-    const fb = await p.evaluate(() => window.__rudFolga({ modelos: ['bruno'], thMax: 60 * Math.PI / 180 }));
-    ok(fb.bruno.cab >= ALVO, 'A10.1: Titânica 99: folga visual ≥ 7 cm até 60° de grau', fb.bruno);
     const cas = [];
     for (const frame of ['rudolph', 'preta']) cas.push(await p.evaluate((c, frame) => window.__draw({ look: { model: 'bruno', frame, cabeca: 'capacete', helmet: 'branco' }, th: 1.36, cores: c }), { CASCO: [244, 245, 246] }, frame));
     ok(cas[0].CASCO > 300 && cas[0].CASCO === cas[1].CASCO, 'A10.1: a galhada é desenhada atrás do piloto (no grau máximo da Titânica o capacete aparece inteiro)', cas);
@@ -347,12 +344,9 @@ async function page(b, { gate = true } = {}) {
     ok(ch.every(c => c.len <= 0.8 && c.ang >= 8 && c.cor && c.galhos === '2/3'), 'A10.1: os dois chifres são diferentes: o de trás menor, mais deitado, mais escuro e com outra forma (2 galhos, sem galho de testa)', ch[0]);
     const pc = await p.evaluate(c => window.__draw({ look: { model: 'monark', frame: 'rudolph', cabeca: 'capacete' }, th: 0, cores: c }), { FRENTE: [201, 141, 82], TRAS: [107, 66, 36] });
     ok(pc.FRENTE > 100 && pc.TRAS > 40, 'A10.1: os dois chifres aparecem na tela (cores diferentes)', pc);
-    const an = await p.evaluate(() => Object.keys(__t.LOOKS.model.opts).map(m => { const a = __t.RUDA[m], h = __t.GEO[m].hand; return { m, frente: +(a.nose[0] - h[0]).toFixed(2), raiz: +(a.base[0] - h[0]).toFixed(2), ang: Math.round(a.ang * 180 / Math.PI), len: a.len, nose: a.nose.join() }; }));
-    ok(an.every(a => a.frente >= 0.2 && a.raiz >= 0.15 && (a.m === 'bruno' ? a.ang >= 25 && a.ang <= 35 : a.ang >= 38 && a.ang <= 46)), 'A10: em todo modelo o nariz fica na frente do farol e a galhada nasce à frente do guidão, inclinada 38° a 46° pra frente (Titânica: 25° a 35°, presa no garfo)', an);
-    const fg = await p.evaluate(() => window.__rudFolga({ modelos: ['bruno'], semNariz: true }));
-    console.log('    Titânica 99, galhada no garfo, 0° a 78°: folga mínima ' + fg.bruno.cab + ' m (' + JSON.stringify(fg.bruno.ondeCab) + ') · nariz (ponta do farol): ' + fol.bruno.cab + ' m');
-    ok(fg.bruno.cab >= ALVO && fg.bruno.braco >= ALVO, 'rodada final: Titânica 99 com a galhada presa no garfo: folga visual ≥ 7 cm da galhada até o capacete, o gorro e a cabeça do Nóia de 0° a 78°', fg.bruno);
-    ok(await p.evaluate(() => __t.RUDA.bruno.base[1] < 0.45 && !!__t.RUDA.bruno.garfo && __t.RUDA.bruno.nose.join() === '1.282,0.635'), 'rodada final: na Titânica a galhada nasce no garfo (mais baixa) e o nariz continua na ponta do farol');
+    const an = await p.evaluate(() => Object.keys(__t.LOOKS.model.opts).map(m => { const a = __t.RUDA[m], h = __t.GEO[m].hand; return { m, frente: +(a.nose[0] - h[0]).toFixed(2), raiz: +(a.base[0] - h[0]).toFixed(2), acima: a.base[1] > a.nose[1] && Math.abs(a.base[0] - a.nose[0]) <= 0.16, ang: Math.round(a.ang * 180 / Math.PI), len: a.len, nose: a.nose.join() }; }));
+    ok(an.every(a => a.frente >= 0.15 && a.raiz >= 0.08 && a.acima && a.ang >= 38 && a.ang <= 46), 'A10 (13/12): em todo modelo o nariz fica na frente do farol/caixa de direção e a galhada nasce logo acima do nariz, à frente do guidão, inclinada 38° a 46° pra frente', an);
+    ok(await p.evaluate(() => { const a = __t.RUDA.bruno, B = __t.RUDA.bikelete, M = __t.RUDA.monark, X = __t.RUDA.xr; return a.base[1] >= 0.8 && !a.garfo && a.nose.join() === '1.282,0.635' && [B, M, X].every(r => r.lamp[1] >= 0.53 && r.mount[1] >= 0.5); }), '13/12: Titânica com a galhada em cima da carenagem do farol (nariz na ponta do farol); nas bicicletas o farolete sobe pra frente do topo da caixa de direção');
     ok(new Set(an.map(a => a.nose)).size === an.length, 'A10: ancoragem própria por modelo (nenhum ponto universal)', an.map(a => a.m + ' ' + a.nose));
     // A09: o Nóia não é o piloto recolorido: nenhum pixel com a pele do piloto, corpo de pelo verde e suéter creme
     const PELE = [201, 143, 98], PELO = [76, 138, 42], SUET = [239, 228, 204], VERM = [122, 10, 20];
