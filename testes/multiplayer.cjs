@@ -54,8 +54,21 @@ async function until(p, fn, arg, ms = 15000) { const t0 = Date.now(); while (Dat
 
   // queda de internet de C: fecha o websocket e a conexão direta, o jogo reconecta sozinho
   await C.p.evaluate(() => { for (const x of Object.values(__t.room.peers)) try { x.pc.close(); } catch (e) {} __t.rt.ws.close(); });
-  ok(await until(A.p, () => Object.keys(__t.room.members).length === 2, null, 40000), 'A vê C sair quando a conexão cai');
-  ok(await until(A.p, () => Object.keys(__t.room.members).length === 3, null, 30000), 'C volta sozinho quando a conexão volta');
+  // Dois comportamentos legítimos (homologação de 13/12/2026): A vê C sair e voltar, OU C reconecta antes de a saída
+  // chegar e A nunca o vê sair. Os dois valem; o que importa é C voltar inteiro, sem duplicação nem estado inconsistente.
+  const cId = await C.p.evaluate(() => __t.myId);
+  { const t0 = Date.now(); let saiu = false, reconectou = false;
+    while (Date.now() - t0 < 40000 && !(saiu || reconectou)) {
+      saiu = await A.p.evaluate(() => Object.keys(__t.room.members).length === 2);
+      reconectou = await C.p.evaluate(() => !!(__t.rt.ws && __t.rt.ws.readyState === 1 && __t.rt.open));
+      await wait(100); }
+    ok(saiu || reconectou, 'queda de C percebida (A viu C sair, ou C já reconectou antes)', { saiu, reconectou }); }
+  ok(await until(A.p, id => Object.keys(__t.room.members).length === 3 && !!__t.room.members[id], cId, 30000), 'C volta sozinho quando a conexão volta');
+  const est = [];
+  for (const X of P) est.push(await X.p.evaluate(() => ({ code: __t.room.code, n: Object.keys(__t.room.members).length, ids: Object.keys(__t.room.members), remotos: __t.remotes.size, open: __t.rt.open })));
+  const coerente = est.every(e => e.code === est[0].code && e.n === 3 && new Set(e.ids).size === 3 && e.ids.includes(cId) && e.remotos <= 2 && e.open)
+    && est.every(e => [...e.ids].sort().join() === [...est[0].ids].sort().join());
+  ok(coerente, 'depois da volta: os 3 na mesma sala, mesma lista de membros, sem duplicata', est.map(e => ({ n: e.n, remotos: e.remotos })));
 
   // B sai
   await B.p.evaluate(() => __t.leaveRoom());
