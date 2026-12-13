@@ -1845,7 +1845,7 @@ html.kid #fbBtn { display: none !important; }
   let gameMode = 'motoca'; // 'motoca', 'livre' ou 'multi' (sala: livre com desafios, cada um no seu celular)
   try { if (localStorage.getItem('grau80-mode') === 'livre') gameMode = 'livre'; } catch (e) {}
   // estado da sala (multiplayer): declarado cedo porque o HUD e o idioma consultam
-  const room = { code: '', ch: null, phase: '', at: 0, best: 0, members: {}, peers: {}, tries: {}, q: 0, sendAcc: 0, castAcc: 0, timer: 0, rnd: 0 };
+  const room = { code: '', ch: null, phase: '', at: 0, best: 0, members: {}, peers: {}, tries: {}, wait: 0, q: 0, sendAcc: 0, castAcc: 0, timer: 0, rnd: 0 };
   const remotes = new Map(); // id → o que chegou do parceiro (posição, ângulo, placar)
   // na sala a rua é uma volta: a cada 1000 m passa de novo na pastelaria (todo mundo se acha mais fácil)
   const LAP = 1000;
@@ -5260,7 +5260,7 @@ html.kid #fbBtn { display: none !important; }
   }
   function rtJoin(t) {
     t.joinRef = String(++rt.ref);
-    rtSend(t.topic, 'phx_join', { config: { broadcast: { self: false, ack: false }, presence: { key: myId }, private: false } }, t.joinRef, t.joinRef);
+    rtSend(t.topic, 'phx_join', { config: { broadcast: { self: false, ack: false }, presence: { key: myId, enabled: true }, private: false } }, t.joinRef, t.joinRef);
   }
   function rtLeave(t) { if (!t) return; rtSend(t.topic, 'phx_leave', {}, t.joinRef); if (rt.topics[t.topic] === t) delete rt.topics[t.topic]; }
   function rtTrack(t, meta) { if (!t) return; t.meta = meta; if (t.joined) rtSend(t.topic, 'presence', { type: 'presence', event: 'track', payload: meta }, t.joinRef); }
@@ -6184,12 +6184,26 @@ html.kid #fbBtn { display: none !important; }
     }, 12000);
     mpHud();
   }
+  // espera de no máximo 3 s por outro jogador ao entrar numa sala (entra na hora em que alguém aparece).
+  // No prazo, com a conexão saudável: sala não existe. Sem conexão: confere de novo em 3 s, e o limite de 12 s do
+  // enterRoom decide ("Sem conexão com o chat."). Sair, fechar a tela ou tentar outro código cancela (leaveRoom).
+  function joinWait(ch) {
+    clearTimeout(room.wait);
+    room.wait = setTimeout(() => {
+      if (room.ch !== ch || room.phase !== 'join') return; // resposta atrasada de uma tentativa que já acabou
+      if (!(rt.open && ch.joined)) return joinWait(ch);
+      leaveRoom(); $('mpMsg').textContent = T('Sala não encontrada. Confere o código.');
+    }, 3000);
+  }
   function onRoomPresence(p, isState) {
     if (room.phase) {
-      if (!isState) return; // a primeira lista completa decide se dá pra ficar
+      // a primeira lista completa decide se dá pra ficar. Entrando numa sala, essa lista pode chegar vazia e os outros
+      // aparecerem logo depois (o Realtime do Cloud é distribuído): durante a espera, as atualizações também valem
+      if (!isState && !room.wait) return;
       const others = Object.keys(p).filter(id => id !== myId);
       if (room.phase === 'create' && others.length) return enterRoom(newCode(), true); // código já em uso: sorteia outro
-      if (room.phase === 'join' && !others.length) { leaveRoom(); $('mpMsg').textContent = T('Sala não encontrada. Confere o código.'); return; }
+      if (room.phase === 'join' && !others.length) { if (!room.wait) joinWait(room.ch); return; }
+      clearTimeout(room.wait); room.wait = 0;
       const ids = others.concat(myId).sort((a, b) => ((a === myId ? room.at : +(p[a] && p[a].at) || 0) - (b === myId ? room.at : +(p[b] && p[b].at) || 0)) || (a < b ? -1 : 1));
       if (ids.indexOf(myId) >= 7) { leaveRoom(); $('mpMsg').textContent = T('Sala cheia (máximo 7).'); return; }
       room.phase = ''; clearTimeout(room.timer);
@@ -6215,9 +6229,10 @@ html.kid #fbBtn { display: none !important; }
   }
   function leaveRoom(silent) {
     const wasIn = !!room.code;
+    if (room.phase) $('mpMsg').textContent = ''; // tentativa de entrar/criar cancelada: tira o "Conectando…"
     if (room.ch) rtLeave(room.ch);
     for (const id of Object.keys(room.peers)) dropPeer(id);
-    room.ch = null; room.code = ''; room.phase = ''; room.members = {}; remotes.clear(); clearTimeout(room.timer);
+    room.ch = null; room.code = ''; room.phase = ''; room.members = {}; remotes.clear(); clearTimeout(room.timer); clearTimeout(room.wait); room.wait = 0;
     if (micOn) toggleMic();
     if (silent || !wasIn) return mpHud();
     showMenu();
@@ -6611,7 +6626,7 @@ html.kid #fbBtn { display: none !important; }
 
   // --- telas da sala ---
   function openMp() { $('mpModal').hidden = false; room.code && !room.phase ? showRoom() : showMenu(); }
-  function closeMp() { $('mpModal').hidden = true; }
+  function closeMp() { $('mpModal').hidden = true; if (room.phase === 'join') leaveRoom(true); } // fechar enquanto entra desiste da tentativa
   function showMenu() {
     $('mpMenu').hidden = false; $('mpRoom').hidden = true;
     $('mpName').value = myName;
