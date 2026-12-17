@@ -21,7 +21,12 @@ const SAVE = { 'grau80-nasc': '1990', 'grau80-nome': 'Teste', 'grau80-instrucoes
     const p = await (await b.createBrowserContext()).newPage();
     const errs = []; p.on('pageerror', e => errs.push(e.message));
     await p.setRequestInterception(true);
-    p.on('request', q => q.url().startsWith('http://127.0.0.1') ? q.continue() : q.respond({ status: 404, body: '' }));
+    // placar fixo e cheio (top 10 com graus altos, como em produção): o campo "Entrou no top 10" não aparece por acaso
+    const TOP = JSON.stringify(Array.from({ length: 10 }, (_, i) => ({ nome: 'Top' + i, metros: 9000 - i * 100 })));
+    p.on('request', q => q.url().startsWith('http://127.0.0.1') ? q.continue()
+      : q.url().includes('/rest/v1/placar') && q.method() === 'OPTIONS' ? q.respond({ status: 204, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, body: '' })
+      : q.url().includes('/rest/v1/placar') && q.method() === 'GET' ? q.respond({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, contentType: 'application/json', body: TOP })
+      : q.respond({ status: 404, body: '' }));
     await p.setViewport({ width: vw, height: vh, hasTouch: touch, isMobile: touch });
     await p.evaluateOnNewDocument((save, lang) => { window.WebSocket = class { send() {} close() {} }; for (const [k, v] of Object.entries(save)) localStorage.setItem(k, v); localStorage.setItem('grau80-lang', lang); }, SAVE, lang);
     await p.goto('http://127.0.0.1:8856/'); await wait(1000);
@@ -75,7 +80,7 @@ const SAVE = { 'grau80-nasc': '1990', 'grau80-nome': 'Teste', 'grau80-instrucoes
   await p.evaluate(() => document.getElementById('goGarage').click()); await wait(300);
   ok(/Teu recorde · Motoca 6000.0 m · Livre/.test(await p.$eval('#pbLine', e => e.textContent)), 'tela inicial mostra o recorde pessoal de cada modo');
   // desafio continua com a frase própria
-  const des = await p.evaluate(() => { __t.begin('motoca'); __t.s.law.car = { state: 'chase' }; __t.s.active = true; __t.s.wDist = 40; __t.finish('landed'); return document.getElementById('endTitle').textContent; });
+  const des = await p.evaluate(() => { __t.begin('motoca'); __t.s.law.car = { state: 'chase', x: __t.s.x - 20, v: 0 }; __t.s.active = true; __t.s.wDist = 40; __t.finish('landed'); return document.getElementById('endTitle').textContent; });
   ok(des === 'Pegaro os lanche', 'perseguição do D.U.R.O. mantém a frase do desafio', des);
   await p.evaluate(() => document.getElementById('goGarage').click()); await wait(300);
   // tutorial automatizado: nunca abre tela de derrota

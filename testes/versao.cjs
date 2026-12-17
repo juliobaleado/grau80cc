@@ -6,7 +6,14 @@
 //   * app/www/index.html idêntico ao index.html e app/www/img/ com os mesmos arquivos de img/;
 //   * se receber AABs/APKs: versionName no manifesto, index.html empacotado idêntico e APP_BUILD certo.
 // A pasta app/ fica fora do git: sem ela, as conferências do Android viram aviso (não passam em silêncio).
-// Uso: node testes/versao.cjs [build.aab|build.apk ...]      PRODUCAO=1 exige "teste": false no versao.json
+// Três alvos, sem misturar resultados:
+//   (padrão) CANDIDATA: confere a build candidata contra a configuração local de homologação (homologacao/versao.json),
+//            que é o versao.json que a candidata vai precisar quando for publicada. O público não é lido.
+//   PUBLICO=1: confere só o estado PÚBLICO atual (versao.json do repositório, servido no GitHub Pages): coerente e nunca
+//            anunciando versão acima da candidata. Não exige que já anuncie a candidata.
+//   PUBLICACAO=1: portão de publicação (G8): o versao.json do repositório tem que ser exatamente o da homologação.
+// APP_DIR aponta o projeto nativo (padrão: app/ desta cópia).
+// Uso: node testes/versao.cjs [build.aab|build.apk ...]
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), zlib = require('zlib');
 const ROOT = path.join(__dirname, '..');
 let pass = 0, fail = 0, warn = 0;
@@ -18,22 +25,44 @@ const mB = /const APP_BUILD = (\d+);/.exec(html.toString('utf8'));
 ok(!!mB, 'index.html declara APP_BUILD');
 const BUILD = mB ? +mB[1] : NaN;
 
-console.log('— versao.json');
-const v = JSON.parse(fs.readFileSync(path.join(ROOT, 'versao.json'), 'utf8'));
-ok(v.atual === BUILD, '"atual" = APP_BUILD', { atual: v.atual, APP_BUILD: BUILD });
-ok(Number.isInteger(v.minimo) && v.minimo <= BUILD, '"minimo" <= APP_BUILD (a versão nova não pede atualização de si mesma)', v.minimo);
-if (process.env.PRODUCAO === '1') ok(v.teste !== true, 'produção: brinde de testador desligado ("teste" não é true)', v.teste);
-else console.log('  info  brinde de testador (teste fechado): ' + (v.teste === true ? 'LIGADO' : 'desligado'));
+const lerJson = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
+const pub = lerJson('versao.json'), homo = lerJson('homologacao/versao.json');
+function conferirTemporada(t, onde) {
+  if (t === undefined) return console.log('  info  ' + onde + ': sem bloco "temporada"');
+  const ini = Date.parse(t.inicio), fim = Date.parse(t.fim);
+  ok(t && t.id === 'natal26' && isFinite(ini) && isFinite(fim) && ini < fim && typeof t.ativo === 'boolean', onde + ': bloco "temporada" válido (id, início antes do fim, ativo booleano)', t);
+}
+if (process.env.PUBLICO === '1') {
+  console.log('— estado público (versao.json do repositório = GitHub Pages)');
+  ok(Number.isInteger(pub.atual) && Number.isInteger(pub.minimo) && pub.minimo <= pub.atual, 'público coerente: "minimo" <= "atual"', pub);
+  ok(pub.atual <= BUILD, 'público nunca anuncia versão acima da candidata', { atual: pub.atual, candidata: BUILD });
+  ok(pub.recomendado === undefined || pub.recomendado <= pub.atual, 'público: "recomendado" ausente ou <= "atual"', pub.recomendado);
+  ok(pub.teste !== true, 'público: brinde de testador desligado', pub.teste);
+  conferirTemporada(pub.temporada, 'público');
+  console.log('  info  público anuncia a ' + pub.atual + '; candidata é a ' + BUILD + (pub.atual < BUILD ? ' (ainda não anunciada: atualização do versao.json depende do G8/G9)' : ''));
+} else {
+  console.log('— versao.json da homologação (configuração que a candidata vai precisar)');
+  const v = homo;
+  ok(v.atual === BUILD, '"atual" = APP_BUILD', { atual: v.atual, APP_BUILD: BUILD });
+  ok(Number.isInteger(v.minimo) && v.minimo <= BUILD, '"minimo" <= APP_BUILD (a versão nova não pede atualização de si mesma)', v.minimo);
+  ok(v.minimo === pub.minimo, '"minimo" igual ao público (não eleva o mínimo)', { homologacao: v.minimo, publico: pub.minimo });
+  ok(Number.isInteger(v.recomendado) && v.recomendado <= BUILD, '"recomendado" <= APP_BUILD (a candidata não avisa sobre si mesma)', v.recomendado);
+  ok(v.teste !== true, 'brinde de testador desligado', v.teste);
+  conferirTemporada(v.temporada, 'homologação');
+  if (process.env.PUBLICACAO === '1') ok(JSON.stringify(pub) === JSON.stringify(v), 'PUBLICAÇÃO: versao.json do repositório idêntico ao da homologação', { pub, homologacao: v });
+}
 
 console.log('— Android (app/)');
-const gradle = path.join(ROOT, 'app', 'android', 'app', 'build.gradle');
-if (!fs.existsSync(gradle)) aviso('app/android não existe nesta cópia: versionCode e app/www não conferidos');
+const APP = process.env.APP_DIR || path.join(ROOT, 'app');
+const gradle = path.join(APP, 'android', 'app', 'build.gradle');
+if (process.env.PUBLICO === '1') console.log('  info  alvo público: projeto nativo não conferido');
+else if (!fs.existsSync(gradle)) aviso('app/android não existe nesta cópia: versionCode e app/www não conferidos');
 else {
   const g = fs.readFileSync(gradle, 'utf8');
   const code = +(/versionCode\s+(\d+)/.exec(g) || [])[1], name = (/versionName\s+"([^"]+)"/.exec(g) || [])[1];
   ok(code === BUILD, 'versionCode do build.gradle = APP_BUILD', { versionCode: code, APP_BUILD: BUILD });
   ok(/^\d+\.\d+(\.\d+)?$/.test(name || ''), 'versionName no formato N.N[.N]', name);
-  const www = path.join(ROOT, 'app', 'www');
+  const www = path.join(APP, 'www');
   ok(fs.existsSync(path.join(www, 'index.html')) && sha(fs.readFileSync(path.join(www, 'index.html'))) === sha(html), 'app/www/index.html idêntico ao index.html');
   const imgs = fs.readdirSync(path.join(ROOT, 'img'));
   const falta = imgs.filter(f => !fs.existsSync(path.join(www, 'img', f)) || sha(fs.readFileSync(path.join(www, 'img', f))) !== sha(fs.readFileSync(path.join(ROOT, 'img', f))));

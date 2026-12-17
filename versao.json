@@ -1,1 +1,7 @@
-{ "minimo": 5, "atual": 12, "teste": false }
+{
+  "minimo": 5,
+  "atual": 13,
+  "recomendado": 13,
+  "teste": false,
+  "temporada": { "id": "natal26", "inicio": "2026-12-21T00:00:00-03:00", "fim": "2027-01-06T23:59:59-03:00", "ativo": false }
+}
